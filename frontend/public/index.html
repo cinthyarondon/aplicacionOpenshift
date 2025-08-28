@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WO Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background: #f8f9fa; 
+            color: #333;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        .header { 
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .header h1 { 
+            color: #2c3e50; 
+            font-size: 1.8rem; 
+            margin-bottom: 10px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #1e7e34; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #545b62; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-warning { background: #ffc107; color: #212529; }
+        .btn-warning:hover { background: #e0a800; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; }
+        
+        .filters {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .filters-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .filter-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+        .filter-group select,
+        .filter-group input {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+        .stat-en-curso .stat-number { color: #007bff; }
+        .stat-pendiente .stat-number { color: #ffc107; }
+        .stat-finalizado .stat-number { color: #28a745; }
+        .stat-cancelado .stat-number { color: #dc3545; }
+        
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+        }
+        .table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-pendiente { background: #fff3cd; color: #856404; }
+        .status-en-curso { background: #d1ecf1; color: #0c5460; }
+        .status-finalizado { background: #d4edda; color: #155724; }
+        .status-cancelado { background: #f8d7da; color: #721c24; }
+        
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        @media (max-width: 768px) {
+            .table-container {
+                overflow-x: auto;
+            }
+            .stats {
+                overflow-x: auto;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>WO Tracker</h1>
+            <p>Sistema de seguimiento de Work Orders</p>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="showCreateModal()">Nueva WO</button>
+                <button class="btn btn-success" onclick="exportData()">Exportar CSV</button>
+                <button class="btn btn-secondary" onclick="loadWOs()">Actualizar</button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label>Buscar</label>
+                    <input type="text" id="searchInput" placeholder="WO, microservicio, analista..." onchange="applyFilters()">
+                </div>
+                <div class="filter-group">
+                    <label>Cluster</label>
+                    <select id="clusterFilter" onchange="applyFilters()">
+                        <option value="">Todos</option>
+                        <option value="OpenShift ARO">OpenShift ARO</option>
+                        <option value="On-Premise">On-Premise</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Estado</label>
+                    <select id="statusFilter" onchange="applyFilters()">
+                        <option value="">Todos</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="En curso">En curso</option>
+                        <option value="Finalizado">Finalizado</option>
+                        <option value="Cancelado">Cancelado</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats" id="stats"></div>
+
+        <!-- Error/Loading -->
+        <div id="error" class="error" style="display:none;"></div>
+        <div id="loading" class="loading" style="display:none;">Cargando...</div>
+        <div id="empty" class="empty" style="display:none;">
+            <h3>No hay Work Orders</h3>
+            <p>Comienza creando una nueva Work Order</p>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container" id="tableContainer" style="display:none;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>WO</th>
+                        <th>MICROSERVICIO</th>
+                        <th>NAMESPACE</th>
+                        <th>CLUSTER</th>
+                        <th>PULL REQUEST</th>
+                        <th>ANALISTA</th>
+                        <th>ESTADO</th>
+                        <th>COMENTARIOS</th>
+                        <th>ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Create/Edit Modal -->
+        <div id="woModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle">Nueva Work Order</h3>
+                    <button class="btn btn-sm btn-secondary" onclick="hideModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="modalError" class="error" style="display:none;"></div>
+                    <form id="woForm">
+                        <input type="hidden" id="woId">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Cluster *</label>
+                                <select id="cluster" required>
+                                    <option value="">Seleccionar cluster</option>
+                                    <option value="OpenShift ARO">OpenShift ARO</option>
+                                    <option value="On-Premise">On-Premise</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>WO *</label>
+                                <input type="text" id="wo" placeholder="Ej: ARO-001" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Microservicio *</label>
+                                <input type="text" id="microservice" placeholder="Nombre del microservicio" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Namespace *</label>
+                                <input type="text" id="namespace" placeholder="Namespace del proyecto" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Repositorio *</label>
+                            <input type="url" id="repositoryLink" placeholder="https://dev.azure.com/..." required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Pull Request ID *</label>
+                                <input type="text" id="pullRequestId" placeholder="PR-123" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Analista *</label>
+                                <input type="text" id="analystName" placeholder="Nombre del analista" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Estado *</label>
+                            <select id="reviewStatus" required>
+                                <option value="">Seleccionar estado</option>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="En curso">En curso</option>
+                                <option value="Finalizado">Finalizado</option>
+                                <option value="Cancelado">Cancelado</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Cambio (Opcional)</label>
+                            <textarea id="change" placeholder="Descripción del cambio..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="hideModal()">Cancelar</button>
+                    <button class="btn btn-primary" onclick="saveWO()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3001/api';
+        let allWOs = [];
+        let filteredWOs = [];
+
+        async function loadWOs() {
+            try {
+                showLoading();
+                hideError();
+                
+                const response = await fetch(`${API_URL}/wo`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                allWOs = data.data || [];
+                applyFilters();
+                renderStats();
+            } catch (error) {
+                showError(`Error al cargar WOs: ${error.message}`);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const cluster = document.getElementById('clusterFilter').value;
+            const status = document.getElementById('statusFilter').value;
+
+            filteredWOs = allWOs.filter(wo => {
+                const matchesSearch = !search || 
+                    wo.wo.toLowerCase().includes(search) ||
+                    wo.microservice.toLowerCase().includes(search) ||
+                    wo.namespace.toLowerCase().includes(search) ||
+                    wo.analystName.toLowerCase().includes(search);
+                
+                const matchesCluster = !cluster || wo.cluster === cluster;
+                const matchesStatus = !status || wo.reviewStatus === status;
+                
+                return matchesSearch && matchesCluster && matchesStatus;
+            });
+
+            renderTable();
+        }
+
+        function renderStats() {
+            const stats = allWOs.reduce((acc, wo) => {
+                acc[wo.reviewStatus] = (acc[wo.reviewStatus] || 0) + 1;
+                return acc;
+            }, {});
+
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card stat-en-curso">
+                    <div class="stat-number">${stats['En curso'] || 0}</div>
+                    <div class="stat-label">En Curso</div>
+                </div>
+                <div class="stat-card stat-pendiente">
+                    <div class="stat-number">${stats['Pendiente'] || 0}</div>
+                    <div class="stat-label">Pendiente</div>
+                </div>
+                <div class="stat-card stat-finalizado">
+                    <div class="stat-number">${stats['Finalizado'] || 0}</div>
+                    <div class="stat-label">Finalizado</div>
+                </div>
+                <div class="stat-card stat-cancelado">
+                    <div class="stat-number">${stats['Cancelado'] || 0}</div>
+                    <div class="stat-label">Cancelado</div>
+                </div>
+            `;
+        }
+
+        function renderTable() {
+            const tableContainer = document.getElementById('tableContainer');
+            const tableBody = document.getElementById('tableBody');
+            const emptyEl = document.getElementById('empty');
+
+            if (filteredWOs.length === 0) {
+                tableContainer.style.display = 'none';
+                emptyEl.style.display = 'block';
+                return;
+            }
+
+            emptyEl.style.display = 'none';
+            tableContainer.style.display = 'block';
+
+            tableBody.innerHTML = filteredWOs.map(wo => `
+                <tr>
+                    <td><strong>WO-${wo.wo}</strong></td>
+                    <td>${wo.microservice}</td>
+                    <td>${wo.namespace}</td>
+                    <td>${wo.cluster}</td>
+                    <td><a href="${wo.repositoryLink}" target="_blank">${wo.pullRequestId}</a></td>
+                    <td>${wo.analystName}</td>
+                    <td><span class="status-badge status-${wo.reviewStatus.toLowerCase().replace(' ', '-')}">${wo.reviewStatus}</span></td>
+                    <td>${wo.comments ? wo.comments.length : 0}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-warning" onclick="editWO('${wo._id}')">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteWO('${wo._id}')">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showCreateModal() {
+            document.getElementById('modalTitle').textContent = 'Nueva Work Order';
+            document.getElementById('woForm').reset();
+            document.getElementById('woId').value = '';
+            hideModalError();
+            document.getElementById('woModal').classList.add('show');
+        }
+
+        function editWO(id) {
+            const wo = allWOs.find(w => w._id === id);
+            if (!wo) return;
+
+            document.getElementById('modalTitle').textContent = 'Editar Work Order';
+            document.getElementById('woId').value = wo._id;
+            document.getElementById('cluster').value = wo.cluster;
+            document.getElementById('wo').value = wo.wo;
+            document.getElementById('microservice').value = wo.microservice;
+            document.getElementById('namespace').value = wo.namespace;
+            document.getElementById('repositoryLink').value = wo.repositoryLink;
+            document.getElementById('pullRequestId').value = wo.pullRequestId;
+            document.getElementById('analystName').value = wo.analystName;
+            document.getElementById('reviewStatus').value = wo.reviewStatus;
+            document.getElementById('change').value = wo.change || '';
+            
+            hideModalError();
+            document.getElementById('woModal').classList.add('show');
+        }
+
+        async function deleteWO(id) {
+            const wo = allWOs.find(w => w._id === id);
+            if (!wo) return;
+
+            if (!confirm(`¿Estás seguro de eliminar WO-${wo.wo}?`)) return;
+
+            try {
+                const response = await fetch(`${API_URL}/wo/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                await loadWOs();
+            } catch (error) {
+                showError(`Error al eliminar WO: ${error.message}`);
+            }
+        }
+
+        async function saveWO() {
+            try {
+                const woId = document.getElementById('woId').value;
+                const isEdit = !!woId;
+                
+                const data = {
+                    cluster: document.getElementById('cluster').value,
+                    wo: document.getElementById('wo').value,
+                    microservice: document.getElementById('microservice').value,
+                    namespace: document.getElementById('namespace').value,
+                    repositoryLink: document.getElementById('repositoryLink').value,
+                    pullRequestId: document.getElementById('pullRequestId').value,
+                    analystName: document.getElementById('analystName').value,
+                    reviewStatus: document.getElementById('reviewStatus').value,
+                    change: document.getElementById('change').value
+                };
+
+                const url = isEdit ? `${API_URL}/wo/${woId}` : `${API_URL}/wo`;
+                const method = isEdit ? 'PATCH' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `HTTP ${response.status}`);
+                }
+
+                hideModal();
+                await loadWOs();
+            } catch (error) {
+                showModalError(`Error al guardar WO: ${error.message}`);
+            }
+        }
+
+        function exportData() {
+            if (filteredWOs.length === 0) {
+                alert('No hay datos para exportar');
+                return;
+            }
+
+            const csv = [
+                ['WO', 'Microservicio', 'Namespace', 'Cluster', 'Pull Request', 'Analista', 'Estado', 'Cambio', 'Fecha Creación']
+            ];
+
+            filteredWOs.forEach(wo => {
+                csv.push([
+                    wo.wo,
+                    wo.microservice,
+                    wo.namespace,
+                    wo.cluster,
+                    wo.pullRequestId,
+                    wo.analystName,
+                    wo.reviewStatus,
+                    wo.change || '',
+                    new Date(wo.createdAt).toLocaleDateString()
+                ]);
+            });
+
+            const csvContent = csv.map(row => row.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `wo-tracker-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function hideModal() {
+            document.getElementById('woModal').classList.remove('show');
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+
+        function showModalError(message) {
+            const errorEl = document.getElementById('modalError');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        function hideModalError() {
+            document.getElementById('modalError').style.display = 'none';
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Initialize
+        loadWOs();
+        setInterval(loadWOs, 60000); // Auto refresh every minute
+    </script>
+</body>
+</html>
