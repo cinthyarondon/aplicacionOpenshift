@@ -596,7 +596,6 @@
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" onclick="hideDetailsModal()">Cerrar</button>
-                    <button class="btn btn-warning" onclick="editFromDetails()">Editar</button>
                 </div>
             </div>
         </div>
@@ -816,7 +815,7 @@
                 const statusStyle = getStatusStyle(wo.reviewStatus);
                 
                 return `
-                    <tr onclick="showWODetails('${wo._id}')" style="cursor: pointer;">
+                    <tr onclick="showWODetails('${wo._id}')" style="cursor: pointer;" title="Click para ver detalles">
                         <td><strong>${wo.wo}</strong></td>
                         <td>${wo.microservice}</td>
                         <td>${wo.namespace}</td>
@@ -830,8 +829,8 @@
                         </td>
                         <td>${wo.comments ? wo.comments.length : 0}</td>
                         <td class="actions">
-                            <button class="btn btn-sm btn-warning" onclick="editWO('${wo._id}')" title="Editar">✏️</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteWO('${wo._id}')" title="Eliminar">🗑️</button>
+                            <button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); editWO('${wo._id}')" title="Editar">✏️</button>
+                            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>
                         </td>
                     </tr>
                 `;
@@ -845,7 +844,7 @@
                 const statusStyle = getStatusStyle(wo.reviewStatus);
                 
                 return `
-                    <div class="wo-card" onclick="showWODetails('${wo._id}')" style="cursor: pointer;">
+                    <div class="wo-card" onclick="showWODetails('${wo._id}')" style="cursor: pointer;" title="Click para ver detalles">
                         <div class="card-header">
                             <div class="card-title">${wo.wo}</div>
                             <span class="status-badge" style="color: ${statusStyle.color}; background-color: ${statusStyle.backgroundColor};">
@@ -873,9 +872,9 @@
                             <span>${wo.comments ? wo.comments.length : 0}</span>
                         </div>
                         <div class="card-actions">
-                            <button class="btn btn-sm btn-warning" onclick="editWO('${wo._id}')">Editar</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteWO('${wo._id}')">Eliminar</button>
-                            <a href="${wo.repositoryLink}" target="_blank" class="btn btn-sm btn-secondary">Ver Repo</a>
+                            <button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); editWO('${wo._id}')">Editar</button>
+                            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')">Eliminar</button>
+                            <a href="${wo.repositoryLink}" target="_blank" class="btn btn-sm btn-secondary" onclick="event.stopPropagation()">Ver Repo</a>
                         </div>
                     </div>
                 `;
@@ -1137,8 +1136,6 @@
         function showWODetails(id) {
             const wo = allWOs.find(w => w._id === id);
             if (!wo) return;
-
-            selectedWOForDetails = wo;
             
             document.getElementById('detailsModalTitle').textContent = `Work Order: ${wo.wo}`;
             
@@ -1155,7 +1152,7 @@
                 <div class="details-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
                     <div>
                         <h4 style="margin-bottom: 15px; color: #2c3e50;">Información General</h4>
-                        <div style="margin-bottom: 10px;"><strong>WO:</strong> ${wo.wo}</div>
+                        <div style="margin-bottom: 10px;"><strong>WO:</strong> WO-${wo.wo}</div>
                         <div style="margin-bottom: 10px;"><strong>Microservicio:</strong> ${wo.microservice}</div>
                         <div style="margin-bottom: 10px;"><strong>Namespace:</strong> ${wo.namespace}</div>
                         <div style="margin-bottom: 10px;"><strong>Cluster:</strong> ${wo.cluster}</div>
@@ -1218,14 +1215,6 @@
 
         function hideDetailsModal() {
             document.getElementById('detailsModal').classList.remove('show');
-            selectedWOForDetails = null;
-        }
-
-        function editFromDetails() {
-            if (selectedWOForDetails) {
-                hideDetailsModal();
-                editWO(selectedWOForDetails._id);
-            }
         }
 
         // Cerrar modal de detalles al hacer clic fuera
