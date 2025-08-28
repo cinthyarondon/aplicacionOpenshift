@@ -9,6 +9,7 @@ export declare class CreateWoDto {
     microservice: string;
     namespace: string;
     repositoryLink: string;
+    technology: string;
     pullRequestId: string;
     comments?: CreateCommentDto[];
     analystName: string;

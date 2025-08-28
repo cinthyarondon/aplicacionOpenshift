@@ -13,7 +13,7 @@ exports.WoSchema = exports.Wo = exports.Comment = exports.ClusterType = void 0;
 const mongoose_1 = require("@nestjs/mongoose");
 var ClusterType;
 (function (ClusterType) {
-    ClusterType["OPENSHIFT_ARO"] = "OpenShift ARO";
+    ClusterType["OPENSHIFT_ARO"] = "ARO";
     ClusterType["ON_PREMISE"] = "On-Premise";
 })(ClusterType || (exports.ClusterType = ClusterType = {}));
 let Comment = class Comment {
@@ -74,6 +74,10 @@ __decorate([
     (0, mongoose_1.Prop)({ required: true, trim: true }),
     __metadata("design:type", String)
 ], Wo.prototype, "reviewStatus", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ required: true, trim: true }),
+    __metadata("design:type", String)
+], Wo.prototype, "technology", void 0);
 __decorate([
     (0, mongoose_1.Prop)({ trim: true, default: '' }),
     __metadata("design:type", String)

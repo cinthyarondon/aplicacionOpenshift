@@ -444,7 +444,7 @@
                     <label>Cluster</label>
                     <select id="clusterFilter" onchange="applyFilters()">
                         <option value="">Todos</option>
-                        <option value="OpenShift ARO">OpenShift ARO</option>
+                        <option value="ARO">ARO</option>
                         <option value="On-Premise">On-Premise</option>
                     </select>
                 </div>
@@ -529,7 +529,7 @@
                                 <label>Cluster *</label>
                                 <select id="cluster" required>
                                     <option value="">Seleccionar cluster</option>
-                                    <option value="OpenShift ARO">OpenShift ARO</option>
+                                    <option value="ARO">ARO</option>
                                     <option value="On-Premise">On-Premise</option>
                                 </select>
                             </div>
@@ -546,6 +546,12 @@
                             <div class="form-group">
                                 <label>Namespace *</label>
                                 <input type="text" id="namespace" placeholder="Namespace del proyecto" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Tecnología *</label>
+                                <select id="technology" required>
+                                    <option value="">Seleccionar tecnología</option>
+                                </select>
                             </div>
                         </div>
                         <div class="form-group">
@@ -675,6 +681,41 @@
                     { name: 'Yuly Hernandez' }
                 ];
                 updateAnalystOptions();
+            }
+        }
+
+        let availableTechnologies = [];
+
+        async function loadTechnologies() {
+            try {
+                const response = await fetch(`${API_URL}/technologies`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const technologies = await response.json();
+                availableTechnologies = technologies;
+                updateTechnologyOptions();
+                
+            } catch (error) {
+                console.error('Error loading technologies:', error);
+                availableTechnologies = [
+                    { name: 'NestJS' },
+                    { name: 'NodeJS' },
+                    { name: 'Spring Boot' }
+                ];
+                updateTechnologyOptions();
+            }
+        }
+
+        function updateTechnologyOptions() {
+            const technologySelect = document.getElementById('technology');
+            if (technologySelect) {
+                technologySelect.innerHTML = '<option value="">Seleccionar tecnología</option>';
+                availableTechnologies.forEach(tech => {
+                    const option = document.createElement('option');
+                    option.value = tech.name;
+                    option.textContent = tech.name;
+                    technologySelect.appendChild(option);
+                });
             }
         }
 
@@ -999,6 +1040,7 @@
             document.getElementById('wo').value = wo.wo;
             document.getElementById('microservice').value = wo.microservice;
             document.getElementById('namespace').value = wo.namespace;
+            document.getElementById('technology').value = wo.technology || '';
             document.getElementById('repositoryLink').value = wo.repositoryLink;
             document.getElementById('pullRequestId').value = wo.pullRequestId;
             document.getElementById('analystName').value = wo.analystName;
@@ -1047,6 +1089,7 @@
                     wo: document.getElementById('wo').value,
                     microservice: document.getElementById('microservice').value,
                     namespace: document.getElementById('namespace').value,
+                    technology: document.getElementById('technology').value,
                     repositoryLink: repositoryLink,
                     pullRequestId: document.getElementById('pullRequestId').value,
                     analystName: document.getElementById('analystName').value,
@@ -1161,6 +1204,7 @@
         async function initializeApp() {
             await loadStatuses();
             await loadAnalysts();
+            await loadTechnologies();
             await loadWOs();
         }
 
@@ -1209,6 +1253,7 @@
                         <div style="margin-bottom: 10px;"><strong>WO:</strong> ${wo.wo}</div>
                         <div style="margin-bottom: 10px;"><strong>Microservicio:</strong> ${wo.microservice}</div>
                         <div style="margin-bottom: 10px;"><strong>Namespace:</strong> ${wo.namespace}</div>
+                        <div style="margin-bottom: 10px;"><strong>Tecnología:</strong> ${wo.technology || 'No especificada'}</div>
                         <div style="margin-bottom: 10px;"><strong>Cluster:</strong> ${wo.cluster}</div>
                         <div style="margin-bottom: 10px;"><strong>Analista:</strong> ${wo.analystName}</div>
                     </div>

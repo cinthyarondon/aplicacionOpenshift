@@ -13,6 +13,7 @@ const database_module_1 = require("./database/database.module");
 const wo_module_1 = require("./wo/wo.module");
 const status_module_1 = require("./status/status.module");
 const analyst_module_1 = require("./analyst/analyst.module");
+const technology_module_1 = require("./technology/technology.module");
 const database_config_1 = require("./database/database.config");
 let AppModule = class AppModule {
 };
@@ -28,6 +29,7 @@ exports.AppModule = AppModule = __decorate([
             wo_module_1.WoModule,
             status_module_1.StatusModule,
             analyst_module_1.AnalystModule,
+            technology_module_1.TechnologyModule,
         ],
         controllers: [],
         providers: [],

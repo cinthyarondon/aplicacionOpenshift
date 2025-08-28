@@ -4,7 +4,7 @@ import { Document } from 'mongoose';
 export type WoDocument = Wo & Document;
 
 export enum ClusterType {
-  OPENSHIFT_ARO = 'OpenShift ARO',
+  OPENSHIFT_ARO = 'ARO',
   ON_PREMISE = 'On-Premise',
 }
 
@@ -50,6 +50,9 @@ export class Wo {
 
   @Prop({ required: true, trim: true }) // Ahora es string dinámico
   reviewStatus: string;
+
+  @Prop({ required: true, trim: true })
+  technology: string;
 
   @Prop({ trim: true, default: '' })
   change: string;

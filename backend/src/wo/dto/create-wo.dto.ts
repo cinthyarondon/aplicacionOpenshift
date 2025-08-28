@@ -42,6 +42,10 @@ export class CreateWoDto {
 
   @IsNotEmpty()
   @IsString()
+  technology: string;
+
+  @IsNotEmpty()
+  @IsString()
   pullRequestId: string;
 
   @IsOptional()

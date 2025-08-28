@@ -1,7 +1,7 @@
 import { Document } from 'mongoose';
 export type WoDocument = Wo & Document;
 export declare enum ClusterType {
-    OPENSHIFT_ARO = "OpenShift ARO",
+    OPENSHIFT_ARO = "ARO",
     ON_PREMISE = "On-Premise"
 }
 export declare class Comment {
@@ -19,6 +19,7 @@ export declare class Wo {
     comments: Comment[];
     analystName: string;
     reviewStatus: string;
+    technology: string;
     change: string;
     createdAt: Date;
     updatedAt: Date;
