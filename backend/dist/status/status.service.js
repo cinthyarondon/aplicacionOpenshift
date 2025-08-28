@@ -54,8 +54,8 @@ let StatusService = class StatusService {
                 },
                 {
                     name: 'Terminado con excepciones',
-                    color: '#721c24',
-                    backgroundColor: '#f8d7da',
+                    color: '#8a4a00',
+                    backgroundColor: '#fd7e14',
                     order: 4,
                     active: true,
                     description: 'Work Order completada pero con observaciones'
@@ -63,7 +63,7 @@ let StatusService = class StatusService {
                 {
                     name: 'Cancelado',
                     color: '#721c24',
-                    backgroundColor: '#f8d7da',
+                    backgroundColor: '#dc3545',
                     order: 5,
                     active: true,
                     description: 'Work Order cancelada'

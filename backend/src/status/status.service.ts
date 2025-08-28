@@ -43,8 +43,8 @@ export class StatusService implements OnModuleInit {
         },
         {
           name: 'Terminado con excepciones',
-          color: '#721c24',
-          backgroundColor: '#f8d7da',
+          color: '#a94442',
+          backgroundColor: '#fbeee6',
           order: 4,
           active: true,
           description: 'Work Order completada pero con observaciones'
