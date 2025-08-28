@@ -205,7 +205,7 @@ const WOForm: React.FC<WOFormProps> = ({ onSubmit, onCancel }) => {
             value={formData.pullRequestId}
             onChange={handleInputChange}
             className={`input ${errors.pullRequestId ? 'border-red-500' : ''}`}
-            placeholder="PR-12345"
+            placeholder="12345"
             required
           />
           {errors.pullRequestId && <p className="mt-1 text-sm text-red-600">{errors.pullRequestId}</p>}
