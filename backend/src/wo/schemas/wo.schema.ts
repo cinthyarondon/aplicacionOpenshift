@@ -8,13 +8,6 @@ export enum ClusterType {
   ON_PREMISE = 'On-Premise',
 }
 
-export enum ReviewStatus {
-  EN_CURSO = 'En curso',
-  PENDIENTE = 'Pendiente',
-  FINALIZADO = 'Finalizado',
-  CANCELADO = 'Cancelado',
-}
-
 @Schema({ _id: false })
 export class Comment {
   @Prop({ required: true })
@@ -55,8 +48,8 @@ export class Wo {
   @Prop({ required: true, trim: true })
   analystName: string;
 
-  @Prop({ required: true, enum: ReviewStatus, default: ReviewStatus.PENDIENTE })
-  reviewStatus: ReviewStatus;
+  @Prop({ required: true, trim: true }) // Ahora es string dinámico
+  reviewStatus: string;
 
   @Prop({ trim: true, default: '' })
   change: string;

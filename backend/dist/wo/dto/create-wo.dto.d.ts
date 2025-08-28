@@ -1,4 +1,4 @@
-import { ClusterType, ReviewStatus } from '../schemas/wo.schema';
+import { ClusterType } from '../schemas/wo.schema';
 export declare class CreateCommentDto {
     text: string;
     author: string;
@@ -12,6 +12,6 @@ export declare class CreateWoDto {
     pullRequestId: string;
     comments?: CreateCommentDto[];
     analystName: string;
-    reviewStatus: ReviewStatus;
+    reviewStatus: string;
     change?: string;
 }

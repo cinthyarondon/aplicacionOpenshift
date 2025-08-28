@@ -75,7 +75,7 @@ const WODetails: React.FC<WODetailsProps> = ({ wo, onUpdate, onDelete }) => {
         <div className="flex items-start justify-between mb-6">
           <div>
             <h2 className="text-xl font-semibold text-gray-900">
-              WO-{wo.wo}
+              {wo.wo}
             </h2>
             <p className="text-sm text-gray-500 mt-1">
               Creado el {formatDate(wo.createdAt)}

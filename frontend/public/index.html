@@ -30,6 +30,7 @@
             display: flex;
             gap: 10px;
             margin-top: 15px;
+            flex-wrap: wrap;
         }
         
         .btn {
@@ -64,10 +65,10 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
         .filters-row {
-            display: flex;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
             gap: 15px;
-            align-items: center;
-            flex-wrap: wrap;
+            align-items: end;
         }
         .filter-group {
             display: flex;
@@ -81,23 +82,23 @@
         }
         .filter-group select,
         .filter-group input {
-            padding: 6px 10px;
+            padding: 8px 12px;
             border: 1px solid #ddd;
             border-radius: 4px;
             font-size: 14px;
         }
         
         .stats {
-            display: flex;
-            gap: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
             margin-bottom: 20px;
         }
         .stat-card {
             background: white;
-            padding: 15px;
+            padding: 20px;
             border-radius: 8px;
             text-align: center;
-            min-width: 120px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
         .stat-number {
@@ -109,22 +110,49 @@
             font-size: 12px;
             color: #666;
             font-weight: 500;
+            text-transform: uppercase;
         }
-        .stat-en-curso .stat-number { color: #007bff; }
-        .stat-pendiente .stat-number { color: #ffc107; }
-        .stat-finalizado .stat-number { color: #28a745; }
-        .stat-cancelado .stat-number { color: #dc3545; }
         
         .table-container {
             background: white;
             border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
         }
         
+        .table-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .results-info {
+            font-size: 14px;
+            color: #666;
+        }
+        .page-size {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .page-size select {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+        }
         .table {
             width: 100%;
             border-collapse: collapse;
+            min-width: 800px;
         }
         .table th,
         .table td {
@@ -138,6 +166,7 @@
             font-weight: 600;
             color: #495057;
             border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
         }
         .table tbody tr:hover {
             background: #f8f9fa;
@@ -151,13 +180,93 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            white-space: nowrap;
         }
-        .status-pendiente { background: #fff3cd; color: #856404; }
-        .status-en-curso { background: #d1ecf1; color: #0c5460; }
-        .status-finalizado { background: #d4edda; color: #155724; }
-        .status-cancelado { background: #f8d7da; color: #721c24; }
         
         .actions {
+            display: flex;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        
+        .pagination {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .pagination-info {
+            font-size: 14px;
+            color: #666;
+        }
+        .pagination-controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .page-btn {
+            padding: 6px 12px;
+            border: 1px solid #dee2e6;
+            background: white;
+            color: #495057;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .page-btn:hover {
+            background: #e9ecef;
+        }
+        .page-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .mobile-cards {
+            display: none;
+        }
+        .wo-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            font-weight: 600;
+            color: #333;
+        }
+        .card-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .card-label {
+            color: #666;
+            font-weight: 500;
+        }
+        .card-actions {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e9ecef;
             display: flex;
             gap: 5px;
         }
@@ -176,12 +285,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 20px;
         }
         .modal-content {
             background: white;
             padding: 0;
             border-radius: 8px;
-            width: 90%;
+            width: 100%;
             max-width: 600px;
             max-height: 90vh;
             overflow-y: auto;
@@ -254,22 +364,66 @@
             color: #666;
         }
         
-        @media (max-width: 768px) {
-            .table-container {
-                overflow-x: auto;
+        @media (max-width: 992px) {
+            .container {
+                padding: 15px;
+            }
+            .filters-row {
+                grid-template-columns: 1fr 1fr;
             }
             .stats {
-                overflow-x: auto;
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            .header-actions {
+                justify-content: center;
+            }
+            .filters-row {
+                grid-template-columns: 1fr;
+            }
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .table-container {
+                display: none;
+            }
+            .mobile-cards {
+                display: block;
+            }
+            .pagination {
+                flex-direction: column;
+                text-align: center;
+            }
+            .pagination-controls {
+                flex-wrap: wrap;
+                justify-content: center;
             }
             .form-row {
                 grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            .btn {
+                padding: 6px 12px;
+                font-size: 12px;
             }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- Header -->
         <div class="header">
             <h1>WO Tracker</h1>
             <p>Sistema de seguimiento de Work Orders</p>
@@ -280,12 +434,11 @@
             </div>
         </div>
 
-        <!-- Filters -->
         <div class="filters">
             <div class="filters-row">
                 <div class="filter-group">
                     <label>Buscar</label>
-                    <input type="text" id="searchInput" placeholder="WO, microservicio, analista..." onchange="applyFilters()">
+                    <input type="text" id="searchInput" placeholder="WO, microservicio, analista..." oninput="applyFilters()">
                 </div>
                 <div class="filter-group">
                     <label>Cluster</label>
@@ -299,48 +452,62 @@
                     <label>Estado</label>
                     <select id="statusFilter" onchange="applyFilters()">
                         <option value="">Todos</option>
-                        <option value="Pendiente">Pendiente</option>
-                        <option value="En curso">En curso</option>
-                        <option value="Finalizado">Finalizado</option>
-                        <option value="Cancelado">Cancelado</option>
                     </select>
                 </div>
             </div>
         </div>
 
-        <!-- Stats -->
         <div class="stats" id="stats"></div>
 
-        <!-- Error/Loading -->
         <div id="error" class="error" style="display:none;"></div>
         <div id="loading" class="loading" style="display:none;">Cargando...</div>
         <div id="empty" class="empty" style="display:none;">
             <h3>No hay Work Orders</h3>
             <p>Comienza creando una nueva Work Order</p>
+            <button class="btn btn-primary" onclick="showCreateModal()">Crear Primera WO</button>
         </div>
 
-        <!-- Table -->
         <div class="table-container" id="tableContainer" style="display:none;">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>WO</th>
-                        <th>MICROSERVICIO</th>
-                        <th>NAMESPACE</th>
-                        <th>CLUSTER</th>
-                        <th>PULL REQUEST</th>
-                        <th>ANALISTA</th>
-                        <th>ESTADO</th>
-                        <th>COMENTARIOS</th>
-                        <th>ACCIONES</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody">
-                </tbody>
-            </table>
+            <div class="table-header">
+                <div class="results-info" id="resultsInfo"></div>
+                <div class="page-size">
+                    <label>Mostrar:</label>
+                    <select id="pageSizeSelect" onchange="changePageSize()">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span>por página</span>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>WO</th>
+                            <th>MICROSERVICIO</th>
+                            <th>NAMESPACE</th>
+                            <th>CLUSTER</th>
+                            <th>PULL REQUEST</th>
+                            <th>ANALISTA</th>
+                            <th>ESTADO</th>
+                            <th>COMENTARIOS</th>
+                            <th>ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
         </div>
 
-        <!-- Create/Edit Modal -->
+        <div class="mobile-cards" id="mobileCards"></div>
+
+        <div class="pagination" id="pagination" style="display:none;">
+            <div class="pagination-info" id="paginationInfo"></div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+
         <div id="woModal" class="modal">
             <div class="modal-content">
                 <div class="modal-header">
@@ -393,10 +560,6 @@
                             <label>Estado *</label>
                             <select id="reviewStatus" required>
                                 <option value="">Seleccionar estado</option>
-                                <option value="Pendiente">Pendiente</option>
-                                <option value="En curso">En curso</option>
-                                <option value="Finalizado">Finalizado</option>
-                                <option value="Cancelado">Cancelado</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -417,13 +580,76 @@
         const API_URL = 'http://localhost:3001/api';
         let allWOs = [];
         let filteredWOs = [];
+        let availableStatuses = [];
+        let currentPage = 1;
+        let pageSize = 10;
+
+        async function loadStatuses() {
+            try {
+                const response = await fetch(`${API_URL}/status`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const statuses = await response.json();
+                availableStatuses = statuses;
+                updateStatusOptions();
+                
+            } catch (error) {
+                console.error('Error loading statuses:', error);
+                availableStatuses = [
+                    { name: 'Pendiente', color: '#856404', backgroundColor: '#fff3cd' },
+                    { name: 'En curso', color: '#0c5460', backgroundColor: '#d1ecf1' },
+                    { name: 'Finalizado', color: '#155724', backgroundColor: '#d4edda' },
+                    { name: 'Terminado con excepciones', color: '#721c24', backgroundColor: '#f8d7da' },
+                    { name: 'Cancelado', color: '#721c24', backgroundColor: '#f8d7da' }
+                ];
+                updateStatusOptions();
+            }
+        }
+
+        function updateStatusOptions() {
+            const statusFilter = document.getElementById('statusFilter');
+            if (statusFilter) {
+                statusFilter.innerHTML = '<option value="">Todos</option>';
+                availableStatuses.forEach(status => {
+                    const option = document.createElement('option');
+                    option.value = status.name;
+                    option.textContent = status.name;
+                    statusFilter.appendChild(option);
+                });
+            }
+
+            const reviewStatusSelect = document.getElementById('reviewStatus');
+            if (reviewStatusSelect) {
+                reviewStatusSelect.innerHTML = '<option value="">Seleccionar estado</option>';
+                availableStatuses.forEach(status => {
+                    const option = document.createElement('option');
+                    option.value = status.name;
+                    option.textContent = status.name;
+                    reviewStatusSelect.appendChild(option);
+                });
+            }
+        }
+
+        function getStatusStyle(statusName) {
+            const status = availableStatuses.find(s => s.name === statusName);
+            if (status) {
+                return {
+                    color: status.color,
+                    backgroundColor: status.backgroundColor
+                };
+            }
+            return {
+                color: '#495057',
+                backgroundColor: '#e9ecef'
+            };
+        }
 
         async function loadWOs() {
             try {
                 showLoading();
                 hideError();
                 
-                const response = await fetch(`${API_URL}/wo`);
+                const response = await fetch(`${API_URL}/wo?limit=1000`);
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 
                 const data = await response.json();
@@ -455,7 +681,8 @@
                 return matchesSearch && matchesCluster && matchesStatus;
             });
 
-            renderTable();
+            currentPage = 1;
+            renderContent();
         }
 
         function renderStats() {
@@ -464,56 +691,174 @@
                 return acc;
             }, {});
 
-            document.getElementById('stats').innerHTML = `
-                <div class="stat-card stat-en-curso">
-                    <div class="stat-number">${stats['En curso'] || 0}</div>
-                    <div class="stat-label">En Curso</div>
-                </div>
-                <div class="stat-card stat-pendiente">
-                    <div class="stat-number">${stats['Pendiente'] || 0}</div>
-                    <div class="stat-label">Pendiente</div>
-                </div>
-                <div class="stat-card stat-finalizado">
-                    <div class="stat-number">${stats['Finalizado'] || 0}</div>
-                    <div class="stat-label">Finalizado</div>
-                </div>
-                <div class="stat-card stat-cancelado">
-                    <div class="stat-number">${stats['Cancelado'] || 0}</div>
-                    <div class="stat-label">Cancelado</div>
-                </div>
-            `;
+            const statsHtml = availableStatuses.map(status => {
+                const count = stats[status.name] || 0;
+                
+                return `
+                    <div class="stat-card">
+                        <div class="stat-number" style="color: ${status.color}">${count}</div>
+                        <div class="stat-label">${status.name}</div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('stats').innerHTML = statsHtml;
         }
 
-        function renderTable() {
-            const tableContainer = document.getElementById('tableContainer');
-            const tableBody = document.getElementById('tableBody');
-            const emptyEl = document.getElementById('empty');
+        function renderContent() {
+            const totalPages = Math.ceil(filteredWOs.length / pageSize);
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const paginatedWOs = filteredWOs.slice(startIndex, endIndex);
 
             if (filteredWOs.length === 0) {
-                tableContainer.style.display = 'none';
-                emptyEl.style.display = 'block';
+                document.getElementById('tableContainer').style.display = 'none';
+                document.getElementById('mobileCards').style.display = 'none';
+                document.getElementById('pagination').style.display = 'none';
+                document.getElementById('empty').style.display = 'block';
                 return;
             }
 
-            emptyEl.style.display = 'none';
-            tableContainer.style.display = 'block';
+            document.getElementById('empty').style.display = 'none';
+            renderTable(paginatedWOs);
+            renderMobileCards(paginatedWOs);
+            renderPagination(totalPages);
+        }
 
-            tableBody.innerHTML = filteredWOs.map(wo => `
-                <tr>
-                    <td><strong>WO-${wo.wo}</strong></td>
-                    <td>${wo.microservice}</td>
-                    <td>${wo.namespace}</td>
-                    <td>${wo.cluster}</td>
-                    <td><a href="${wo.repositoryLink}" target="_blank">${wo.pullRequestId}</a></td>
-                    <td>${wo.analystName}</td>
-                    <td><span class="status-badge status-${wo.reviewStatus.toLowerCase().replace(' ', '-')}">${wo.reviewStatus}</span></td>
-                    <td>${wo.comments ? wo.comments.length : 0}</td>
-                    <td class="actions">
-                        <button class="btn btn-sm btn-warning" onclick="editWO('${wo._id}')">✏️</button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteWO('${wo._id}')">🗑️</button>
-                    </td>
-                </tr>
-            `).join('');
+        function renderTable(wos) {
+            const tableContainer = document.getElementById('tableContainer');
+            const tableBody = document.getElementById('tableBody');
+            const resultsInfo = document.getElementById('resultsInfo');
+
+            tableContainer.style.display = 'block';
+            
+            const startIndex = (currentPage - 1) * pageSize + 1;
+            const endIndex = Math.min(startIndex + pageSize - 1, filteredWOs.length);
+            resultsInfo.textContent = `Mostrando ${startIndex} - ${endIndex} de ${filteredWOs.length} resultados`;
+
+            tableBody.innerHTML = wos.map(wo => {
+                const statusStyle = getStatusStyle(wo.reviewStatus);
+                
+                return `
+                    <tr>
+                        <td><strong>${wo.wo}</strong></td>
+                        <td>${wo.microservice}</td>
+                        <td>${wo.namespace}</td>
+                        <td>${wo.cluster}</td>
+                        <td><a href="${wo.repositoryLink}" target="_blank">${wo.pullRequestId}</a></td>
+                        <td>${wo.analystName}</td>
+                        <td>
+                            <span class="status-badge" style="color: ${statusStyle.color}; background-color: ${statusStyle.backgroundColor};">
+                                ${wo.reviewStatus}
+                            </span>
+                        </td>
+                        <td>${wo.comments ? wo.comments.length : 0}</td>
+                        <td class="actions">
+                            <button class="btn btn-sm btn-warning" onclick="editWO('${wo._id}')" title="Editar">✏️</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteWO('${wo._id}')" title="Eliminar">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderMobileCards(wos) {
+            const mobileCards = document.getElementById('mobileCards');
+            
+            mobileCards.innerHTML = wos.map(wo => {
+                const statusStyle = getStatusStyle(wo.reviewStatus);
+                
+                return `
+                    <div class="wo-card">
+                        <div class="card-header">
+                            <div class="card-title">${wo.wo}</div>
+                            <span class="status-badge" style="color: ${statusStyle.color}; background-color: ${statusStyle.backgroundColor};">
+                                ${wo.reviewStatus}
+                            </span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Microservicio:</span>
+                            <span>${wo.microservice}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Namespace:</span>
+                            <span>${wo.namespace}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Cluster:</span>
+                            <span>${wo.cluster}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Analista:</span>
+                            <span>${wo.analystName}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Comentarios:</span>
+                            <span>${wo.comments ? wo.comments.length : 0}</span>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn btn-sm btn-warning" onclick="editWO('${wo._id}')">Editar</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteWO('${wo._id}')">Eliminar</button>
+                            <a href="${wo.repositoryLink}" target="_blank" class="btn btn-sm btn-secondary">Ver Repo</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPagination(totalPages) {
+            const pagination = document.getElementById('pagination');
+            const paginationInfo = document.getElementById('paginationInfo');
+            const paginationControls = document.getElementById('paginationControls');
+
+            if (totalPages <= 1) {
+                pagination.style.display = 'none';
+                return;
+            }
+
+            pagination.style.display = 'flex';
+            
+            const startIndex = (currentPage - 1) * pageSize + 1;
+            const endIndex = Math.min(startIndex + pageSize - 1, filteredWOs.length);
+            paginationInfo.textContent = `Página ${currentPage} de ${totalPages} (${startIndex}-${endIndex} de ${filteredWOs.length})`;
+
+            let controls = '';
+            
+            controls += `<button class="page-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ Anterior</button>`;
+            
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+            
+            if (startPage > 1) {
+                controls += `<button class="page-btn" onclick="changePage(1)">1</button>`;
+                if (startPage > 2) controls += `<span class="page-btn" disabled>...</span>`;
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                controls += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) controls += `<span class="page-btn" disabled>...</span>`;
+                controls += `<button class="page-btn" onclick="changePage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            controls += `<button class="page-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Siguiente ›</button>`;
+            
+            paginationControls.innerHTML = controls;
+        }
+
+        function changePage(page) {
+            if (page < 1 || page > Math.ceil(filteredWOs.length / pageSize)) return;
+            currentPage = page;
+            renderContent();
+        }
+
+        function changePageSize() {
+            const newPageSize = parseInt(document.getElementById('pageSizeSelect').value);
+            pageSize = newPageSize;
+            currentPage = 1;
+            renderContent();
         }
 
         function showCreateModal() {
@@ -548,7 +893,7 @@
             const wo = allWOs.find(w => w._id === id);
             if (!wo) return;
 
-            if (!confirm(`¿Estás seguro de eliminar WO-${wo.wo}?`)) return;
+            if (!confirm(`¿Estás seguro de eliminar ${wo.wo}?`)) return;
 
             try {
                 const response = await fetch(`${API_URL}/wo/${id}`, {
@@ -608,7 +953,7 @@
             }
 
             const csv = [
-                ['WO', 'Microservicio', 'Namespace', 'Cluster', 'Pull Request', 'Analista', 'Estado', 'Cambio', 'Fecha Creación']
+                ['WO', 'Microservicio', 'Namespace', 'Cluster', 'Pull Request', 'Analista', 'Estado', 'Cambio', 'Comentarios', 'Fecha Creación']
             ];
 
             filteredWOs.forEach(wo => {
@@ -621,12 +966,13 @@
                     wo.analystName,
                     wo.reviewStatus,
                     wo.change || '',
-                    new Date(wo.createdAt).toLocaleDateString()
+                    wo.comments ? wo.comments.length : 0,
+                    new Date(wo.createdAt).toLocaleDateString('es-ES')
                 ]);
             });
 
             const csvContent = csv.map(row => row.join(',')).join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -643,6 +989,9 @@
             const errorEl = document.getElementById('error');
             errorEl.textContent = message;
             errorEl.style.display = 'block';
+            setTimeout(() => {
+                errorEl.style.display = 'none';
+            }, 5000);
         }
 
         function hideError() {
@@ -667,9 +1016,23 @@
             document.getElementById('loading').style.display = 'none';
         }
 
-        // Initialize
-        loadWOs();
-        setInterval(loadWOs, 60000); // Auto refresh every minute
+        async function initializeApp() {
+            await loadStatuses();
+            await loadWOs();
+        }
+
+        // Cerrar modal al hacer clic fuera
+        document.getElementById('woModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideModal();
+            }
+        });
+
+        // Inicializar aplicación
+        initializeApp();
+        
+        // Auto refresh cada minuto
+        setInterval(loadWOs, 60000);
     </script>
 </body>
 </html>

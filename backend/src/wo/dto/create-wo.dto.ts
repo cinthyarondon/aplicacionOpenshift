@@ -1,4 +1,3 @@
-// backend/src/wo/dto/create-wo.dto.ts
 import { 
   IsEnum, 
   IsNotEmpty, 
@@ -9,7 +8,7 @@ import {
   ValidateNested 
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ClusterType, ReviewStatus } from '../schemas/wo.schema';
+import { ClusterType } from '../schemas/wo.schema';
 
 export class CreateCommentDto {
   @IsNotEmpty()
@@ -55,8 +54,9 @@ export class CreateWoDto {
   @IsString()
   analystName: string;
 
-  @IsEnum(ReviewStatus)
-  reviewStatus: ReviewStatus;
+  @IsNotEmpty()
+  @IsString() // Ahora valida como string
+  reviewStatus: string;
 
   @IsOptional()
   @IsString()

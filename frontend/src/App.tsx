@@ -134,7 +134,7 @@ function App() {
             {wos.map((wo) => (
               <div key={wo._id} className="wo-card">
                 <div className="wo-header">
-                  <h3>WO-{wo.wo}</h3>
+                  <h3>{wo.wo}</h3>
                   <span className={`status-badge status-${wo.reviewStatus.toLowerCase().replace(' ', '-')}`}>
                     {wo.reviewStatus}
                   </span>

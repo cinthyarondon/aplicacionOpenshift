@@ -9,20 +9,13 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WoSchema = exports.Wo = exports.Comment = exports.ReviewStatus = exports.ClusterType = void 0;
+exports.WoSchema = exports.Wo = exports.Comment = exports.ClusterType = void 0;
 const mongoose_1 = require("@nestjs/mongoose");
 var ClusterType;
 (function (ClusterType) {
     ClusterType["OPENSHIFT_ARO"] = "OpenShift ARO";
     ClusterType["ON_PREMISE"] = "On-Premise";
 })(ClusterType || (exports.ClusterType = ClusterType = {}));
-var ReviewStatus;
-(function (ReviewStatus) {
-    ReviewStatus["EN_CURSO"] = "En curso";
-    ReviewStatus["PENDIENTE"] = "Pendiente";
-    ReviewStatus["FINALIZADO"] = "Finalizado";
-    ReviewStatus["CANCELADO"] = "Cancelado";
-})(ReviewStatus || (exports.ReviewStatus = ReviewStatus = {}));
 let Comment = class Comment {
 };
 exports.Comment = Comment;
@@ -78,7 +71,7 @@ __decorate([
     __metadata("design:type", String)
 ], Wo.prototype, "analystName", void 0);
 __decorate([
-    (0, mongoose_1.Prop)({ required: true, enum: ReviewStatus, default: ReviewStatus.PENDIENTE }),
+    (0, mongoose_1.Prop)({ required: true, trim: true }),
     __metadata("design:type", String)
 ], Wo.prototype, "reviewStatus", void 0);
 __decorate([

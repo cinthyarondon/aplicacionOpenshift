@@ -4,12 +4,6 @@ export declare enum ClusterType {
     OPENSHIFT_ARO = "OpenShift ARO",
     ON_PREMISE = "On-Premise"
 }
-export declare enum ReviewStatus {
-    EN_CURSO = "En curso",
-    PENDIENTE = "Pendiente",
-    FINALIZADO = "Finalizado",
-    CANCELADO = "Cancelado"
-}
 export declare class Comment {
     text: string;
     author: string;
@@ -24,7 +18,7 @@ export declare class Wo {
     pullRequestId: string;
     comments: Comment[];
     analystName: string;
-    reviewStatus: ReviewStatus;
+    reviewStatus: string;
     change: string;
     createdAt: Date;
     updatedAt: Date;
