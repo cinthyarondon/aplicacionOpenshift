@@ -1183,7 +1183,7 @@
             if (!wo) return;
             
             currentWOForComments = wo;
-            document.getElementById('detailsModalTitle').textContent = `Work Order: WO-${wo.wo}`;
+            document.getElementById('detailsModalTitle').textContent = `Work Order: ${wo.wo}`;
             
             renderWODetails(wo);
             document.getElementById('detailsModal').classList.add('show');
@@ -1206,7 +1206,7 @@
                 <div class="details-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
                     <div>
                         <h4 style="margin-bottom: 15px; color: #2c3e50;">📋 Información General</h4>
-                        <div style="margin-bottom: 10px;"><strong>WO:</strong> WO-${wo.wo}</div>
+                        <div style="margin-bottom: 10px;"><strong>WO:</strong> ${wo.wo}</div>
                         <div style="margin-bottom: 10px;"><strong>Microservicio:</strong> ${wo.microservice}</div>
                         <div style="margin-bottom: 10px;"><strong>Namespace:</strong> ${wo.namespace}</div>
                         <div style="margin-bottom: 10px;"><strong>Cluster:</strong> ${wo.cluster}</div>
