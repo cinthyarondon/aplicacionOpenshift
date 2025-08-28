@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module';
 import { WoModule } from './wo/wo.module';
 import { StatusModule } from './status/status.module';
+import { AnalystModule } from './analyst/analyst.module';
 import databaseConfig from './database/database.config';
 
 @Module({
@@ -14,6 +15,7 @@ import databaseConfig from './database/database.config';
     DatabaseModule,
     WoModule,
     StatusModule,
+    AnalystModule,
   ],
   controllers: [],
   providers: [],

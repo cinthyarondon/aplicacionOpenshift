@@ -12,6 +12,7 @@ const config_1 = require("@nestjs/config");
 const database_module_1 = require("./database/database.module");
 const wo_module_1 = require("./wo/wo.module");
 const status_module_1 = require("./status/status.module");
+const analyst_module_1 = require("./analyst/analyst.module");
 const database_config_1 = require("./database/database.config");
 let AppModule = class AppModule {
 };
@@ -26,6 +27,7 @@ exports.AppModule = AppModule = __decorate([
             database_module_1.DatabaseModule,
             wo_module_1.WoModule,
             status_module_1.StatusModule,
+            analyst_module_1.AnalystModule,
         ],
         controllers: [],
         providers: [],

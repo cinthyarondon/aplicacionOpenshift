@@ -66,7 +66,7 @@
         }
         .filters-row {
             display: grid;
-            grid-template-columns: 2fr 1fr 1fr;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
             gap: 15px;
             align-items: end;
         }
@@ -369,7 +369,7 @@
                 padding: 15px;
             }
             .filters-row {
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: 1fr 1fr !important;
             }
             .stats {
                 grid-template-columns: repeat(2, 1fr);
@@ -451,6 +451,12 @@
                 <div class="filter-group">
                     <label>Estado</label>
                     <select id="statusFilter" onchange="applyFilters()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Analista</label>
+                    <select id="analystFilter" onchange="applyFilters()">
                         <option value="">Todos</option>
                     </select>
                 </div>
@@ -553,7 +559,9 @@
                             </div>
                             <div class="form-group">
                                 <label>Analista *</label>
-                                <input type="text" id="analystName" placeholder="Nombre del analista" required>
+                                <select id="analystName" required>
+                                    <option value="">Seleccionar analista</option>
+                                </select>
                             </div>
                         </div>
                         <div class="form-group">
@@ -581,10 +589,58 @@
         let allWOs = [];
         let filteredWOs = [];
         let availableStatuses = [];
+        let availableAnalysts = [];
         let currentPage = 1;
         let pageSize = 10;
 
-        async function loadStatuses() {
+        async function loadAnalysts() {
+            try {
+                const response = await fetch(`${API_URL}/analysts`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const analysts = await response.json();
+                availableAnalysts = analysts;
+                updateAnalystOptions();
+                
+            } catch (error) {
+                console.error('Error loading analysts:', error);
+                availableAnalysts = [
+                    { name: 'Cesar Carreño' },
+                    { name: 'Cinthya Rondon' },
+                    { name: 'David Mejia' },
+                    { name: 'Jeferson Jimenez' },
+                    { name: 'Juan Manuel Diaz' },
+                    { name: 'Lina Ticora' },
+                    { name: 'Oscar Moya' },
+                    { name: 'Yuly Hernandez' }
+                ];
+                updateAnalystOptions();
+            }
+        }
+
+        function updateAnalystOptions() {
+            const analystFilter = document.getElementById('analystFilter');
+            if (analystFilter) {
+                analystFilter.innerHTML = '<option value="">Todos</option>';
+                availableAnalysts.forEach(analyst => {
+                    const option = document.createElement('option');
+                    option.value = analyst.name;
+                    option.textContent = analyst.name;
+                    analystFilter.appendChild(option);
+                });
+            }
+
+            const analystSelect = document.getElementById('analystName');
+            if (analystSelect) {
+                analystSelect.innerHTML = '<option value="">Seleccionar analista</option>';
+                availableAnalysts.forEach(analyst => {
+                    const option = document.createElement('option');
+                    option.value = analyst.name;
+                    option.textContent = analyst.name;
+                    analystSelect.appendChild(option);
+                });
+            }
+        }
             try {
                 const response = await fetch(`${API_URL}/status`);
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -667,6 +723,7 @@
             const search = document.getElementById('searchInput').value.toLowerCase();
             const cluster = document.getElementById('clusterFilter').value;
             const status = document.getElementById('statusFilter').value;
+            const analyst = document.getElementById('analystFilter').value;
 
             filteredWOs = allWOs.filter(wo => {
                 const matchesSearch = !search || 
@@ -677,8 +734,9 @@
                 
                 const matchesCluster = !cluster || wo.cluster === cluster;
                 const matchesStatus = !status || wo.reviewStatus === status;
+                const matchesAnalyst = !analyst || wo.analystName === analyst;
                 
-                return matchesSearch && matchesCluster && matchesStatus;
+                return matchesSearch && matchesCluster && matchesStatus && matchesAnalyst;
             });
 
             currentPage = 1;
@@ -741,7 +799,7 @@
                 
                 return `
                     <tr>
-                        <td><strong>${wo.wo}</strong></td>
+                        <td><strong>WO-${wo.wo}</strong></td>
                         <td>${wo.microservice}</td>
                         <td>${wo.namespace}</td>
                         <td>${wo.cluster}</td>
@@ -771,7 +829,7 @@
                 return `
                     <div class="wo-card">
                         <div class="card-header">
-                            <div class="card-title">${wo.wo}</div>
+                            <div class="card-title">WO-${wo.wo}</div>
                             <span class="status-badge" style="color: ${statusStyle.color}; background-color: ${statusStyle.backgroundColor};">
                                 ${wo.reviewStatus}
                             </span>
@@ -893,7 +951,7 @@
             const wo = allWOs.find(w => w._id === id);
             if (!wo) return;
 
-            if (!confirm(`¿Estás seguro de eliminar ${wo.wo}?`)) return;
+            if (!confirm(`¿Estás seguro de eliminar WO-${wo.wo}?`)) return;
 
             try {
                 const response = await fetch(`${API_URL}/wo/${id}`, {
@@ -1018,6 +1076,7 @@
 
         async function initializeApp() {
             await loadStatuses();
+            await loadAnalysts();
             await loadWOs();
         }
 
