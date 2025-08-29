@@ -942,9 +942,9 @@
                             </span>
                         </td>
                         <td>${wo.comments ? wo.comments.length : 0}</td>
-                        <td class="actions">
-                            <button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); editWO('${wo._id}')" title="Editar">✏️</button>
-                            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>
+                        <td >
+                            ${wo.reviewStatus !== "Finalizado"  ? `<button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); editWO('${wo._id}')" title="Editar">✏️</button> <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>` : `&nbsp;`}
+                            <!--<button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>-->
                         </td>
                     </tr>
                 `;
@@ -1209,14 +1209,6 @@
 
                 hideModal();
                 await loadWOs();
-                
-                // Mostrar mensaje de éxito
-                if (status === 'Terminado con excepciones') {
-                    // Opcional: mostrar mensaje de confirmación
-                    setTimeout(() => {
-                        showWODetails(finalWoId);
-                    }, 500);
-                }
             } catch (error) {
                 showModalError(`Error al guardar WO: ${error.message}`);
             }

@@ -2,8 +2,7 @@
 import { registerAs } from '@nestjs/config';
 
 export default registerAs('database', () => ({
-  uri: process.env.MONGODB_URI || 
-    'mongodb://admin:password123@localhost:27017/wo_tracker?authSource=admin',
+  uri: process.env.MONGODB_URI,
   options: {
     maxPoolSize: parseInt(process.env.DB_MAX_POOL_SIZE) || 10,
     serverSelectionTimeoutMS: parseInt(process.env.DB_SERVER_SELECTION_TIMEOUT) || 5000,
