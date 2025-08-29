@@ -513,9 +513,8 @@
             <div class="pagination-info" id="paginationInfo"></div>
             <div class="pagination-controls" id="paginationControls"></div>
         </div>
-
-        <div id="woModal" class="modal">
-                <div class="modal-content">
+<div id="woModal" class="modal">
+            <div class="modal-content" style="max-width: 700px;">
                 <div class="modal-header">
                     <h3 id="modalTitle">Nueva Work Order</h3>
                     <button class="btn btn-sm btn-secondary" onclick="hideModal()">&times;</button>
@@ -535,7 +534,7 @@
                             </div>
                             <div class="form-group">
                                 <label>WO *</label>
-                                <input type="text" id="wo" placeholder="Ej: WO0000000000000" required>
+                                <input type="text" id="wo" placeholder="Ej: ARO-001" required>
                             </div>
                         </div>
                         <div class="form-row">
@@ -547,13 +546,16 @@
                                 <label>Namespace *</label>
                                 <input type="text" id="namespace" placeholder="Namespace del proyecto" required>
                             </div>
-                            <div class="form-group">
-                                <label>Tecnología *</label>
-                                <select id="technology" required>
-                                    <option value="">Seleccionar tecnología</option>
-                                </select>
-                            </div>
                         </div>
+                        
+                        <!-- Tecnología -->
+                        <div class="form-group">
+                            <label>Tecnología *</label>
+                            <select id="technology" required>
+                                <option value="">Seleccionar tecnología</option>
+                            </select>
+                        </div>
+                        
                         <div class="form-group">
                             <label>Repositorio *</label>
                             <input type="url" id="repositoryLink" placeholder="https://dev.azure.com/..." required>
@@ -561,7 +563,7 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Pull Request ID *</label>
-                                <input type="text" id="pullRequestId" placeholder="12345" required>
+                                <input type="text" id="pullRequestId" placeholder="PR-123" required>
                             </div>
                             <div class="form-group">
                                 <label>Analista *</label>
@@ -579,6 +581,33 @@
                         <div class="form-group">
                             <label>Cambio (Opcional)</label>
                             <textarea id="change" placeholder="Descripción del cambio..."></textarea>
+                        </div>
+
+                        <!-- Sección de Excepciones (Condicional) -->
+                        <div id="exceptionsSection" style="display: none; margin-top: 25px; padding-top: 20px; border-top: 2px solid #ff9800;">
+                            <div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin-bottom: 20px; border-left: 4px solid #ffc107;">
+                                <strong>🚨 Registro de Excepciones</strong><br>
+                                <small style="color: #856404;">Complete todos los campos para registrar las excepciones encontradas.</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Descripción de Excepciones *</label>
+                                <textarea id="exceptionDescription" rows="4" 
+                                          placeholder="Describe detalladamente las excepciones encontradas..."
+                                          style="resize: vertical;"></textarea>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Fecha de Compromiso *</label>
+                                    <input type="date" id="exceptionCommitmentDate">
+                                </div>
+                                <div class="form-group">
+                                    <label>Quién Aprobó las Excepciones *</label>
+                                    <input type="text" id="exceptionApprovedBy" 
+                                           placeholder="Nombre de quien dio el aval">
+                                </div>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -1022,10 +1051,14 @@
         }
 
         function showCreateModal() {
-            currentWOForEdit = null;
             document.getElementById('modalTitle').textContent = 'Nueva Work Order';
             document.getElementById('woForm').reset();
             document.getElementById('woId').value = '';
+            
+            // Ocultar sección de excepciones
+            document.getElementById('exceptionsSection').style.display = 'none';
+            clearExceptionFields();
+            
             hideModalError();
             document.getElementById('woModal').classList.add('show');
         }
@@ -1046,6 +1079,19 @@
             document.getElementById('analystName').value = wo.analystName;
             document.getElementById('reviewStatus').value = wo.reviewStatus;
             document.getElementById('change').value = wo.change || '';
+            
+            // Manejar excepciones si existen
+            if (wo.exceptions) {
+                document.getElementById('exceptionDescription').value = wo.exceptions.description || '';
+                document.getElementById('exceptionCommitmentDate').value = wo.exceptions.commitmentDate ? 
+                    new Date(wo.exceptions.commitmentDate).toISOString().split('T')[0] : '';
+                document.getElementById('exceptionApprovedBy').value = wo.exceptions.approvedBy || '';
+            } else {
+                clearExceptionFields();
+            }
+            
+            // Disparar evento para mostrar/ocultar sección de excepciones
+            handleStatusChange();
             
             hideModalError();
             document.getElementById('woModal').classList.add('show');
@@ -1074,15 +1120,16 @@
             try {
                 const woId = document.getElementById('woId').value;
                 const isEdit = !!woId;
-                
-                // Por esta parte (agregando validación):
-                const repositoryLink = document.getElementById('repositoryLink').value;
-
+                // const repositoryLink = document.getElementById('repositoryLink').value;
+                const status = document.getElementById('reviewStatus').value;
+/*
                 // Validar URL del repositorio
                 const urlPattern = /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
                 if (!urlPattern.test(repositoryLink)) {
                     throw new Error('Por favor ingrese una URL válida para el repositorio (debe comenzar con http:// o https://)');
                 }
+
+                // ... validaciones existentes ...
 
                 const data = {
                     cluster: document.getElementById('cluster').value,
@@ -1093,25 +1140,21 @@
                     repositoryLink: repositoryLink,
                     pullRequestId: document.getElementById('pullRequestId').value,
                     analystName: document.getElementById('analystName').value,
-                    reviewStatus: document.getElementById('reviewStatus').value,
+                    reviewStatus: status,
                     change: document.getElementById('change').value
                 };
-                /*
-                const data = {
-                    cluster: document.getElementById('cluster').value,
-                    wo: document.getElementById('wo').value,
-                    microservice: document.getElementById('microservice').value,
-                    namespace: document.getElementById('namespace').value,
-                    repositoryLink: document.getElementById('repositoryLink').value,
-                    pullRequestId: document.getElementById('pullRequestId').value,
-                    analystName: document.getElementById('analystName').value,
-                    reviewStatus: document.getElementById('reviewStatus').value,
-                    change: document.getElementById('change').value
-                };
-                */
 
                 const url = isEdit ? `${API_URL}/wo/${woId}` : `${API_URL}/wo`;
                 const method = isEdit ? 'PATCH' : 'POST';
+
+                // Si es "Terminado con excepciones", agregar datos de excepción
+                if (status === 'Terminado con excepciones') {
+                    data.exceptionData = {
+                        description: document.getElementById('exceptionDescription').value.trim(),
+                        commitmentDate: document.getElementById('exceptionCommitmentDate').value,
+                        approvedBy: document.getElementById('exceptionApprovedBy').value.trim()
+                    };
+                }
 
                 const response = await fetch(url, {
                     method,
@@ -1126,11 +1169,110 @@
 
                 hideModal();
                 await loadWOs();
+
+                */
+
+                            // Validación especial para "Terminado con excepciones"
+                if (status === 'Terminado con excepciones') {
+                    const description = document.getElementById('exceptionDescription').value.trim();
+                    const commitmentDate = document.getElementById('exceptionCommitmentDate').value;
+                    const approvedBy = document.getElementById('exceptionApprovedBy').value.trim();
+
+                    if (!description || !commitmentDate || !approvedBy) {
+                        showModalError('Para el estado "Terminado con excepciones" debe completar todos los campos de excepciones');
+                        return;
+                    }
+
+                    // Validar fecha no menor a hoy
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const selectedDate = new Date(commitmentDate);
+                    
+                    if (selectedDate < today) {
+                        showModalError('La fecha de compromiso no puede ser anterior a hoy');
+                        return;
+                    }
+                }
+
+                // Validación de URL del repositorio
+                const repositoryLink = document.getElementById('repositoryLink').value;
+                const urlPattern = /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
+                if (!urlPattern.test(repositoryLink)) {
+                    throw new Error('Por favor ingrese una URL válida para el repositorio (debe comenzar con http:// o https://)');
+                }
+
+                // Datos de la WO (sin exceptionData)
+                const data = {
+                    cluster: document.getElementById('cluster').value,
+                    wo: document.getElementById('wo').value,
+                    microservice: document.getElementById('microservice').value,
+                    namespace: document.getElementById('namespace').value,
+                    technology: document.getElementById('technology').value,
+                    repositoryLink: repositoryLink,
+                    pullRequestId: document.getElementById('pullRequestId').value,
+                    analystName: document.getElementById('analystName').value,
+                    reviewStatus: status === 'Terminado con excepciones' ? 'En curso' : status, // Temporal si hay excepciones
+                    change: document.getElementById('change').value
+                };
+                // 1. Crear o actualizar la WO primero
+                const url = isEdit ? `${API_URL}/wo/${woId}` : `${API_URL}/wo`;
+                const method = isEdit ? 'PATCH' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `HTTP ${response.status}`);
+                }
+
+                let finalWoId = woId;
+                
+                // Si es creación, obtener el ID de la respuesta
+                if (!isEdit) {
+                    const createdWo = await response.json();
+                    finalWoId = createdWo._id;
+                }
+
+                // 2. Si el estado es "Terminado con excepciones", agregar la excepción
+                if (status === 'Terminado con excepciones') {
+                    const exceptionData = {
+                        description: document.getElementById('exceptionDescription').value.trim(),
+                        commitmentDate: document.getElementById('exceptionCommitmentDate').value,
+                        approvedBy: document.getElementById('exceptionApprovedBy').value.trim()
+                    };
+
+                    const exceptionResponse = await fetch(`${API_URL}/wo/${finalWoId}/exception`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(exceptionData)
+                    });
+
+                    if (!exceptionResponse.ok) {
+                        const errorData = await exceptionResponse.json();
+                        throw new Error(`Error al agregar excepción: ${errorData.message || exceptionResponse.status}`);
+                    }
+                }
+
+                hideModal();
+                await loadWOs();
+                
+                // Mostrar mensaje de éxito
+                if (status === 'Terminado con excepciones') {
+                    // Opcional: mostrar mensaje de confirmación
+                    setTimeout(() => {
+                        showWODetails(finalWoId);
+                    }, 500);
+                }
             } catch (error) {
                 showModalError(`Error al guardar WO: ${error.message}`);
             }
         }
 
+        
         function exportData() {
             if (filteredWOs.length === 0) {
                 alert('No hay datos para exportar');
@@ -1282,6 +1424,25 @@
                         </div>
                     </div>
                 ` : ''}
+
+                ${wo.exceptions ? `
+                    <div style="margin-bottom: 20px;">
+                        <h4 style="margin-bottom: 15px; color: #2c3e50;">🚨 Excepciones Registradas</h4>
+                        <div style="background: #fff8e1; padding: 20px; border-radius: 8px; border-left: 4px solid #ff9800; border: 1px solid #ffe0b2;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                                <div><strong>📅 Fecha de Compromiso:</strong><br>${new Date(wo.exceptions.commitmentDate).toLocaleDateString('es-ES')}</div>
+                                <div><strong>✅ Aprobado por:</strong><br>${wo.exceptions.approvedBy}</div>
+                                <div><strong>📝 Registrado:</strong><br>${new Date(wo.exceptions.createdAt || wo.exceptions.approvalDate).toLocaleDateString('es-ES')}</div>
+                            </div>
+                            <div style="margin-top: 15px;">
+                                <strong style="color: #e65100;">📋 Descripción de Excepciones:</strong>
+                                <div style="background: white; padding: 12px; border-radius: 4px; margin-top: 8px; white-space: pre-wrap; border: 1px solid #ffcc02;">
+                                    ${wo.exceptions.description}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
                 
                 <div>
                     <h4 style="margin-bottom: 15px; color: #2c3e50;">
@@ -1423,6 +1584,50 @@
                 hideDetailsModal();
             }
         });
+
+
+        // Manejar cambio de estado para mostrar/ocultar sección de excepciones
+        document.addEventListener('DOMContentLoaded', function() {
+            const reviewStatusSelect = document.getElementById('reviewStatus');
+            if (reviewStatusSelect) {
+                reviewStatusSelect.addEventListener('change', handleStatusChange);
+            }
+        });
+
+        function handleStatusChange() {
+            const status = document.getElementById('reviewStatus').value;
+            const exceptionsSection = document.getElementById('exceptionsSection');
+            
+            if (status === 'Terminado con excepciones') {
+                exceptionsSection.style.display = 'block';
+                
+                // Hacer campos obligatorios
+                document.getElementById('exceptionDescription').setAttribute('required', 'required');
+                document.getElementById('exceptionCommitmentDate').setAttribute('required', 'required');
+                document.getElementById('exceptionApprovedBy').setAttribute('required', 'required');
+                
+                // Establecer fecha mínima como hoy
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('exceptionCommitmentDate').min = today;
+                
+            } else {
+                exceptionsSection.style.display = 'none';
+                
+                // Remover campos obligatorios
+                document.getElementById('exceptionDescription').removeAttribute('required');
+                document.getElementById('exceptionCommitmentDate').removeAttribute('required');
+                document.getElementById('exceptionApprovedBy').removeAttribute('required');
+                
+                // Limpiar campos de excepciones
+                clearExceptionFields();
+            }
+        }
+
+        function clearExceptionFields() {
+            document.getElementById('exceptionDescription').value = '';
+            document.getElementById('exceptionCommitmentDate').value = '';
+            document.getElementById('exceptionApprovedBy').value = '';
+        }
     </script>
 </body>
 </html>

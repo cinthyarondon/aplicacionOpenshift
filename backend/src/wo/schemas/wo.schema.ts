@@ -4,7 +4,7 @@ import { Document } from 'mongoose';
 export type WoDocument = Wo & Document;
 
 export enum ClusterType {
-  OPENSHIFT_ARO = 'ARO',
+  ARO = 'ARO',
   ON_PREMISE = 'On-Premise',
 }
 
@@ -22,6 +22,36 @@ export class Comment {
 
 const CommentSchema = SchemaFactory.createForClass(Comment);
 
+@Schema({ _id: false })
+export class Exception {
+  @Prop({ required: true })
+  description: string;
+
+  @Prop({ required: true })
+  commitmentDate: Date;
+
+  @Prop({ required: true })
+  approvedBy: string;
+
+  @Prop({ default: Date.now })
+  approvalDate: Date;
+
+  // Auto-copiados desde WO
+  @Prop({ required: true })
+  microservice: string;
+
+  @Prop({ required: true })
+  namespace: string;
+
+  @Prop({ required: true })
+  analyst: string;
+
+  @Prop({ default: Date.now })
+  createdAt: Date;
+}
+
+const ExceptionSchema = SchemaFactory.createForClass(Exception);
+
 @Schema({ timestamps: true })
 export class Wo {
   @Prop({ required: true, enum: ClusterType })
@@ -37,6 +67,9 @@ export class Wo {
   namespace: string;
 
   @Prop({ required: true, trim: true })
+  technology: string;
+
+  @Prop({ required: true, trim: true })
   repositoryLink: string;
 
   @Prop({ required: true, trim: true })
@@ -48,14 +81,14 @@ export class Wo {
   @Prop({ required: true, trim: true })
   analystName: string;
 
-  @Prop({ required: true, trim: true }) // Ahora es string dinámico
-  reviewStatus: string;
-
   @Prop({ required: true, trim: true })
-  technology: string;
+  reviewStatus: string;
 
   @Prop({ trim: true, default: '' })
   change: string;
+
+  @Prop({ type: ExceptionSchema, default: null })
+  exceptions: Exception;
 
   @Prop({ default: Date.now })
   createdAt: Date;

@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Wo, WoDocument, Comment } from './schemas/wo.schema';
 import { CreateWoDto } from './dto/create-wo.dto';
 import { UpdateWoDto } from './dto/update-wo.dto';
 import { AddCommentDto } from './dto/add-comment.dto';
+import { AddExceptionDto } from './dto/add-exception.dto';
+
 
 export interface PaginationQuery {
   page?: number;
@@ -146,5 +148,61 @@ export class WoService {
       total,
       byStatus: stats,
     };
+    
   }
+  
+  async addException(id: string, addExceptionDto: AddExceptionDto): Promise<Wo> {
+    const wo = await this.woModel.findById(id).exec();
+    if (!wo) {
+      throw new NotFoundException(`WO with ID "${id}" not found`);
+    }
+
+    // Validar que la fecha de compromiso no sea menor a hoy
+    const commitmentDate = new Date(addExceptionDto.commitmentDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (commitmentDate < today) {
+      throw new BadRequestException('La fecha de compromiso no puede ser anterior a hoy');
+    }
+
+    const exception = {
+      description: addExceptionDto.description,
+      commitmentDate: commitmentDate,
+      approvedBy: addExceptionDto.approvedBy,
+      approvalDate: new Date(),
+      microservice: wo.microservice,
+      namespace: wo.namespace,
+      analyst: wo.analystName,
+      createdAt: new Date(),
+    };
+
+    const updatedWo = await this.woModel
+      .findByIdAndUpdate(
+        id,
+        { 
+          $set: { 
+            exceptions: exception,
+            reviewStatus: 'Terminado con excepciones'
+          }
+        },
+        { new: true }
+      )
+      .exec();
+
+    if (!updatedWo) {
+      throw new NotFoundException(`WO with ID "${id}" not found`);
+    }
+
+    return updatedWo;
+}
+
+// Agregar nuevo método para actualización completa con excepción
+async updateWithException(id: string, updateWoDto: UpdateWoDto, addExceptionDto: AddExceptionDto): Promise<Wo> {
+    // Primero actualizar los datos de la WO
+    const updatedWo = await this.update(id, updateWoDto);
+    
+    // Luego agregar la excepción
+    return this.addException(id, addExceptionDto);
+}
 }

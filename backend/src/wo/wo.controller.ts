@@ -14,6 +14,9 @@ import { WoService, PaginationQuery } from './wo.service';
 import { CreateWoDto } from './dto/create-wo.dto';
 import { UpdateWoDto } from './dto/update-wo.dto';
 import { AddCommentDto } from './dto/add-comment.dto';
+import { AddExceptionDto } from './dto/add-exception.dto';
+import { UpdateWithExceptionDto } from './dto/update-with-exception.dto';
+
 
 @Controller('wo')
 export class WoController {
@@ -56,4 +59,21 @@ export class WoController {
   addComment(@Param('id') id: string, @Body() addCommentDto: AddCommentDto) {
     return this.woService.addComment(id, addCommentDto);
   }
+
+  @Post(':id/exception')
+  @HttpCode(HttpStatus.CREATED)
+  addException(@Param('id') id: string, @Body() addExceptionDto: AddExceptionDto) {
+    return this.woService.addException(id, addExceptionDto);
+  }
+
+  @Patch(':id/with-exception')
+  updateWithException(@Param('id') id: string, @Body() updateWithExceptionDto: UpdateWithExceptionDto) {
+    const { exceptionData, ...woData } = updateWithExceptionDto;
+    if (exceptionData) {
+      return this.woService.updateWithException(id, woData, exceptionData);
+    } else {
+      return this.woService.update(id, woData);
+    }
+  }
+  
 }
