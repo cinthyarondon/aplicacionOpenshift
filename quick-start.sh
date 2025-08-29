@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# WO Tracker - Script de Inicio Rápido
+# Control de cambios - Script de Inicio Rápido
 # Este script automatiza la configuración inicial de la aplicación
 
 set -e
 
-echo "🚀 WO Tracker - Inicio Rápido"
+echo "🚀 Control de cambios - Inicio Rápido"
 echo "================================"
 
 # Colores para output
@@ -157,7 +157,7 @@ check_services() {
 # Mostrar información de acceso
 show_access_info() {
     echo
-    echo -e "${GREEN}🎉 ¡WO Tracker está listo!${NC}"
+    echo -e "${GREEN}🎉 ¡Control de cambios está listo!${NC}"
     echo "=================================="
     echo
     echo -e "${BLUE}🌐 Acceso a la aplicación:${NC}"
@@ -193,7 +193,7 @@ trap cleanup INT TERM
 
 # Función principal
 main() {
-    echo -e "${BLUE}Iniciando configuración de WO Tracker...${NC}"
+    echo -e "${BLUE}Iniciando configuración de Control de cambios...${NC}"
     echo
     
     check_prerequisites

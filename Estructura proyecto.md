@@ -1,4 +1,4 @@
-# WO Tracker - Estructura del Proyecto CORREGIDA
+# Control de cambios - Estructura del Proyecto CORREGIDA
 
 ```
 wo-tracker/

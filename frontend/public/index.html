@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WO Tracker</title>
+    <title>Control de cambios</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { 
@@ -425,7 +425,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>WO Tracker</h1>
+            <h1>Control de cambios</h1>
             <p>Sistema de seguimiento de Work Orders</p>
             <div class="header-actions">
                 <button class="btn btn-primary" onclick="showCreateModal()">Nueva WO</button>
@@ -1120,57 +1120,7 @@
             try {
                 const woId = document.getElementById('woId').value;
                 const isEdit = !!woId;
-                // const repositoryLink = document.getElementById('repositoryLink').value;
                 const status = document.getElementById('reviewStatus').value;
-/*
-                // Validar URL del repositorio
-                const urlPattern = /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
-                if (!urlPattern.test(repositoryLink)) {
-                    throw new Error('Por favor ingrese una URL válida para el repositorio (debe comenzar con http:// o https://)');
-                }
-
-                // ... validaciones existentes ...
-
-                const data = {
-                    cluster: document.getElementById('cluster').value,
-                    wo: document.getElementById('wo').value,
-                    microservice: document.getElementById('microservice').value,
-                    namespace: document.getElementById('namespace').value,
-                    technology: document.getElementById('technology').value,
-                    repositoryLink: repositoryLink,
-                    pullRequestId: document.getElementById('pullRequestId').value,
-                    analystName: document.getElementById('analystName').value,
-                    reviewStatus: status,
-                    change: document.getElementById('change').value
-                };
-
-                const url = isEdit ? `${API_URL}/wo/${woId}` : `${API_URL}/wo`;
-                const method = isEdit ? 'PATCH' : 'POST';
-
-                // Si es "Terminado con excepciones", agregar datos de excepción
-                if (status === 'Terminado con excepciones') {
-                    data.exceptionData = {
-                        description: document.getElementById('exceptionDescription').value.trim(),
-                        commitmentDate: document.getElementById('exceptionCommitmentDate').value,
-                        approvedBy: document.getElementById('exceptionApprovedBy').value.trim()
-                    };
-                }
-
-                const response = await fetch(url, {
-                    method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.message || `HTTP ${response.status}`);
-                }
-
-                hideModal();
-                await loadWOs();
-
-                */
 
                             // Validación especial para "Terminado con excepciones"
                 if (status === 'Terminado con excepciones') {

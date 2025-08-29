@@ -1,4 +1,4 @@
-# WO Tracker - Sistema de Seguimiento de Work Orders
+# Control de cambios - Sistema de Seguimiento de Work Orders
 
 Sistema completo para el registro y seguimiento de Work Orders de validación de estándares y documentación.
 

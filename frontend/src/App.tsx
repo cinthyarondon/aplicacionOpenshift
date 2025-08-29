@@ -104,7 +104,7 @@ function App() {
   return (
     <div className="App">
       <header className="app-header">
-        <h1>WO Tracker</h1>
+        <h1>Control de cambios</h1>
         <p>Sistema de seguimiento de Work Orders</p>
         <button className="btn-primary" onClick={() => setShowForm(true)}>
           + Nueva WO

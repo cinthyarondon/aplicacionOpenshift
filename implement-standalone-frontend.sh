@@ -97,7 +97,7 @@ cat > frontend/public/index.html << 'EOF'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WO Tracker</title>
+    <title>Control de cambios</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { 
@@ -412,7 +412,7 @@ cat > frontend/public/index.html << 'EOF'
     <div class="container">
         <div class="header">
             <div>
-                <h1>WO Tracker</h1>
+                <h1>Control de cambios</h1>
                 <p>Sistema de seguimiento de Work Orders</p>
             </div>
             <button class="btn btn-primary" onclick="showForm()">

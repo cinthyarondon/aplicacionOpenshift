@@ -1,7 +1,7 @@
 {
   "name": "wo-tracker-backend",
   "version": "1.0.0",
-  "description": "Backend for WO Tracker application",
+  "description": "Backend for Control de cambios application",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc",
