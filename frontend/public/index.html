@@ -534,7 +534,7 @@
                             </div>
                             <div class="form-group">
                                 <label>WO *</label>
-                                <input type="text" id="wo" placeholder="Ej: ARO-001" required>
+                                <input type="text" id="wo" placeholder="WO000000000000" required>
                             </div>
                         </div>
                         <div class="form-row">
@@ -563,7 +563,7 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Pull Request ID *</label>
-                                <input type="text" id="pullRequestId" placeholder="PR-123" required>
+                                <input type="text" id="pullRequestId" placeholder="12345" required>
                             </div>
                             <div class="form-group">
                                 <label>Analista *</label>
@@ -943,8 +943,13 @@
                         </td>
                         <td>${wo.comments ? wo.comments.length : 0}</td>
                         <td >
-                            ${wo.reviewStatus !== "Finalizado"  ? `<button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); editWO('${wo._id}')" title="Editar">✏️</button> <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>` : `&nbsp;`}
-                            <!--<button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>-->
+                            ${wo.reviewStatus !== "Finalizado"  
+                                ? `
+                                    <button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); editWO('${wo._id}')" title="Editar">✏️</button>
+                                    <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteWO('${wo._id}')" title="Eliminar">🗑️</button>
+                                ` 
+                                : `&nbsp;`
+                            }
                         </td>
                     </tr>
                 `;
