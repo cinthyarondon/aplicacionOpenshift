@@ -7,7 +7,11 @@ async function bootstrap() {
 
   // Enable CORS
   app.enableCors({
-    origin: ['http://localhost:3000', 'http://frontend:80'],
+    origin: [
+      'http://localhost:3000', 
+      'http://frontend:80',
+      'https://apposs-frontend-route-nm-oss-prod.apps.ocpprd.claro.co'
+    ],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });

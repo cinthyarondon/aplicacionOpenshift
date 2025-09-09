@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { TechnologyService } from './technology.service';
 import { TechnologyController } from './technology.controller';
-import { Technology, TechnologySchema } from './schemas/technology.schema';
+import { Technology } from './entities/technology.entity';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Technology.name, schema: TechnologySchema }])],
+  imports: [TypeOrmModule.forFeature([Technology])],
   controllers: [TechnologyController],
   providers: [TechnologyService],
   exports: [TechnologyService],

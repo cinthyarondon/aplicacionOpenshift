@@ -1,7 +1,7 @@
 // backend/src/status/status.controller.ts
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { StatusService } from './status.service';
-import { Status } from './schemas/status.schema';
+import { Status } from './entities/status.entity';
 
 @Controller('status')
 export class StatusController {

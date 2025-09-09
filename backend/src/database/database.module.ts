@@ -1,38 +1,25 @@
 // backend/src/database/database.module.ts
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import databaseConfig from './database.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      load: [databaseConfig],
     }),
-    MongooseModule.forRootAsync({
+    TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => {
-        const uri = configService.get<string>('MONGODB_URI') || 
-          'mongodb://admin:password123@localhost:27017/wo_tracker?authSource=admin';
-        
-        return {
-          uri,
-          connectionFactory: (connection) => {
-            connection.on('connected', () => {
-              console.log('✅ Connected to MongoDB');
-            });
-            connection.on('disconnected', () => {
-              console.log('❌ Disconnected from MongoDB');
-            });
-            connection.on('error', (error) => {
-              console.error('❌ MongoDB connection error:', error);
-            });
-            return connection;
-          },
-        };
+      useFactory: (configService: ConfigService) => {
+        const dbConfig = configService.get('database');
+        console.log('🔗 Connecting to PostgreSQL database...');
+        return dbConfig;
       },
       inject: [ConfigService],
     }),
   ],
-  exports: [MongooseModule],
+  exports: [TypeOrmModule],
 })
 export class DatabaseModule {}

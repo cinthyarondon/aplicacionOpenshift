@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Wo, WoDocument, Comment } from './schemas/wo.schema';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, Like, ILike } from 'typeorm';
+import { Wo, Comment } from './entities/wo.entity';
 import { CreateWoDto } from './dto/create-wo.dto';
 import { UpdateWoDto } from './dto/update-wo.dto';
 import { AddCommentDto } from './dto/add-comment.dto';
@@ -28,11 +28,11 @@ export interface PaginatedResponse<T> {
 
 @Injectable()
 export class WoService {
-  constructor(@InjectModel(Wo.name) private woModel: Model<WoDocument>) {}
+  constructor(@InjectRepository(Wo) private woRepository: Repository<Wo>) {}
 
   async create(createWoDto: CreateWoDto): Promise<Wo> {
-    const createdWo = new this.woModel(createWoDto);
-    return createdWo.save();
+    const wo = this.woRepository.create(createWoDto);
+    return this.woRepository.save(wo);
   }
 
   async findAll(query: PaginationQuery): Promise<PaginatedResponse<Wo>> {
@@ -45,32 +45,33 @@ export class WoService {
       search,
     } = query;
 
-    const filter: any = {};
+    const queryBuilder = this.woRepository.createQueryBuilder('wo');
 
     // Apply filters
-    if (cluster) filter.cluster = cluster;
-    if (reviewStatus) filter.reviewStatus = reviewStatus;
-    if (analystName) filter.analystName = { $regex: analystName, $options: 'i' };
+    if (cluster) {
+      queryBuilder.andWhere('wo.cluster = :cluster', { cluster });
+    }
+    if (reviewStatus) {
+      queryBuilder.andWhere('wo.reviewStatus = :reviewStatus', { reviewStatus });
+    }
+    if (analystName) {
+      queryBuilder.andWhere('wo.analystName ILIKE :analystName', { analystName: `%${analystName}%` });
+    }
     if (search) {
-      filter.$or = [
-        { wo: { $regex: search, $options: 'i' } },
-        { microservice: { $regex: search, $options: 'i' } },
-        { namespace: { $regex: search, $options: 'i' } },
-        { analystName: { $regex: search, $options: 'i' } },
-      ];
+      queryBuilder.andWhere(
+        '(wo.wo ILIKE :search OR wo.microservice ILIKE :search OR wo.namespace ILIKE :search OR wo.analystName ILIKE :search)',
+        { search: `%${search}%` }
+      );
     }
 
-    const skip = (page - 1) * limit;
+    // Order by createdAt descending
+    queryBuilder.orderBy('wo.createdAt', 'DESC');
 
-    const [data, total] = await Promise.all([
-      this.woModel
-        .find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .exec(),
-      this.woModel.countDocuments(filter).exec(),
-    ]);
+    // Apply pagination
+    const skip = (page - 1) * limit;
+    queryBuilder.skip(skip).take(limit);
+
+    const [data, total] = await queryBuilder.getManyAndCount();
 
     const totalPages = Math.ceil(total / limit);
 
@@ -85,7 +86,7 @@ export class WoService {
   }
 
   async findOne(id: string): Promise<Wo> {
-    const wo = await this.woModel.findById(id).exec();
+    const wo = await this.woRepository.findOne({ where: { id: parseInt(id) } });
     if (!wo) {
       throw new NotFoundException(`WO with ID "${id}" not found`);
     }
@@ -93,69 +94,56 @@ export class WoService {
   }
 
   async update(id: string, updateWoDto: UpdateWoDto): Promise<Wo> {
-    const updatedWo = await this.woModel
-      .findByIdAndUpdate(id, updateWoDto, { new: true })
-      .exec();
+    const result = await this.woRepository.update(parseInt(id), updateWoDto);
     
-    if (!updatedWo) {
+    if (result.affected === 0) {
       throw new NotFoundException(`WO with ID "${id}" not found`);
     }
     
-    return updatedWo;
+    return this.findOne(id);
   }
 
   async remove(id: string): Promise<void> {
-    const result = await this.woModel.findByIdAndDelete(id).exec();
-    if (!result) {
+    const result = await this.woRepository.delete(parseInt(id));
+    if (result.affected === 0) {
       throw new NotFoundException(`WO with ID "${id}" not found`);
     }
   }
 
   async addComment(id: string, addCommentDto: AddCommentDto): Promise<Wo> {
+    const wo = await this.findOne(id);
+    
     const comment: Comment = {
+      id: Date.now(), // Simple ID generation for JSON field
       ...addCommentDto,
       createdAt: new Date(),
     };
 
-    const updatedWo = await this.woModel
-      .findByIdAndUpdate(
-        id,
-        { $push: { comments: comment } },
-        { new: true }
-      )
-      .exec();
+    const currentComments = wo.comments || [];
+    currentComments.push(comment);
 
-    if (!updatedWo) {
-      throw new NotFoundException(`WO with ID "${id}" not found`);
-    }
-
-    return updatedWo;
+    await this.woRepository.update(parseInt(id), { comments: currentComments });
+    return this.findOne(id);
   }
 
   async getStats(): Promise<any> {
-    const stats = await this.woModel.aggregate([
-      {
-        $group: {
-          _id: '$reviewStatus',
-          count: { $sum: 1 },
-        },
-      },
-    ]);
+    const stats = await this.woRepository
+      .createQueryBuilder('wo')
+      .select('wo.reviewStatus', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('wo.reviewStatus')
+      .getRawMany();
 
-    const total = await this.woModel.countDocuments();
+    const total = await this.woRepository.count();
     
     return {
       total,
-      byStatus: stats,
+      byStatus: stats.map(stat => ({ _id: stat.status, count: parseInt(stat.count) })),
     };
-    
   }
   
   async addException(id: string, addExceptionDto: AddExceptionDto): Promise<Wo> {
-    const wo = await this.woModel.findById(id).exec();
-    if (!wo) {
-      throw new NotFoundException(`WO with ID "${id}" not found`);
-    }
+    const wo = await this.findOne(id);
 
     // Validar que la fecha de compromiso no sea menor a hoy
     const commitmentDate = new Date(addExceptionDto.commitmentDate);
@@ -167,6 +155,7 @@ export class WoService {
     }
 
     const exception = {
+      id: Date.now(), // Simple ID generation for JSON field
       description: addExceptionDto.description,
       commitmentDate: commitmentDate,
       approvedBy: addExceptionDto.approvedBy,
@@ -177,32 +166,20 @@ export class WoService {
       createdAt: new Date(),
     };
 
-    const updatedWo = await this.woModel
-      .findByIdAndUpdate(
-        id,
-        { 
-          $set: { 
-            exceptions: exception,
-            reviewStatus: 'Terminado con excepciones'
-          }
-        },
-        { new: true }
-      )
-      .exec();
+    await this.woRepository.update(parseInt(id), { 
+      exceptions: exception,
+      reviewStatus: 'Terminado con excepciones'
+    });
 
-    if (!updatedWo) {
-      throw new NotFoundException(`WO with ID "${id}" not found`);
-    }
+    return this.findOne(id);
+  }
 
-    return updatedWo;
-}
-
-// Agregar nuevo método para actualización completa con excepción
-async updateWithException(id: string, updateWoDto: UpdateWoDto, addExceptionDto: AddExceptionDto): Promise<Wo> {
+  // Agregar nuevo método para actualización completa con excepción
+  async updateWithException(id: string, updateWoDto: UpdateWoDto, addExceptionDto: AddExceptionDto): Promise<Wo> {
     // Primero actualizar los datos de la WO
     const updatedWo = await this.update(id, updateWoDto);
     
     // Luego agregar la excepción
     return this.addException(id, addExceptionDto);
-}
+  }
 }

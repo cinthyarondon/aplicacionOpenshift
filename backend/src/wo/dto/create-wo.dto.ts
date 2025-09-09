@@ -8,7 +8,7 @@ import {
   ValidateNested 
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ClusterType } from '../schemas/wo.schema';
+import { ClusterType } from '../entities/wo.entity';
 
 export class CreateCommentDto {
   @IsNotEmpty()

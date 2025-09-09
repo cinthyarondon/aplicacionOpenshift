@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, Controller, Get } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module';
 import { WoModule } from './wo/wo.module';
@@ -6,6 +6,19 @@ import { StatusModule } from './status/status.module';
 import { AnalystModule } from './analyst/analyst.module';
 import { TechnologyModule } from './technology/technology.module';
 import databaseConfig from './database/database.config';
+
+@Controller()
+export class HealthController {
+  @Get()
+  health() {
+    return { status: 'ok', timestamp: new Date().toISOString() };
+  }
+
+  @Get('health')
+  healthCheck() {
+    return { status: 'ok', service: 'wo-tracker-backend' };
+  }
+}
 
 @Module({
   imports: [
@@ -19,7 +32,7 @@ import databaseConfig from './database/database.config';
     AnalystModule,
     TechnologyModule,
   ],
-  controllers: [],
+  controllers: [HealthController],
   providers: [],
 })
 export class AppModule {}

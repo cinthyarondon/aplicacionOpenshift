@@ -1,19 +1,19 @@
 // backend/src/status/status.service.ts
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Status, StatusDocument } from './schemas/status.schema';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Status } from './entities/status.entity';
 
 @Injectable()
 export class StatusService implements OnModuleInit {
-  constructor(@InjectModel(Status.name) private statusModel: Model<StatusDocument>) {}
+  constructor(@InjectRepository(Status) private statusRepository: Repository<Status>) {}
 
   async onModuleInit() {
     await this.initializeDefaultStatuses();
   }
 
   private async initializeDefaultStatuses() {
-    const count = await this.statusModel.countDocuments();
+    const count = await this.statusRepository.count();
     
     if (count === 0) {
       const defaultStatuses = [
@@ -59,29 +59,33 @@ export class StatusService implements OnModuleInit {
         }
       ];
 
-      await this.statusModel.insertMany(defaultStatuses);
+      await this.statusRepository.save(defaultStatuses);
       console.log('Estados por defecto inicializados');
     }
   }
 
   async findAll(): Promise<Status[]> {
-    return this.statusModel.find({ active: true }).sort({ order: 1 }).exec();
+    return this.statusRepository.find({ 
+      where: { active: true },
+      order: { order: 'ASC' }
+    });
   }
 
   async findOne(id: string): Promise<Status> {
-    return this.statusModel.findById(id).exec();
+    return this.statusRepository.findOne({ where: { id: parseInt(id) } });
   }
 
   async create(statusData: Partial<Status>): Promise<Status> {
-    const status = new this.statusModel(statusData);
-    return status.save();
+    const status = this.statusRepository.create(statusData);
+    return this.statusRepository.save(status);
   }
 
   async update(id: string, statusData: Partial<Status>): Promise<Status> {
-    return this.statusModel.findByIdAndUpdate(id, statusData, { new: true }).exec();
+    await this.statusRepository.update(parseInt(id), statusData);
+    return this.findOne(id);
   }
 
   async remove(id: string): Promise<void> {
-    await this.statusModel.findByIdAndUpdate(id, { active: false }).exec();
+    await this.statusRepository.update(parseInt(id), { active: false });
   }
 }

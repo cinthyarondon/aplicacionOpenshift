@@ -146,11 +146,11 @@ check_services() {
         echo -e "${YELLOW}⚠️  Frontend aún no está disponible (normal en el primer inicio)${NC}"
     fi
     
-    # Verificar MongoDB
-    if docker-compose exec -T mongodb mongosh --eval "db.adminCommand('ping')" &> /dev/null; then
-        echo -e "${GREEN}✅ MongoDB está funcionando${NC}"
+    # Verificar PostgreSQL
+    if docker-compose exec -T postgres pg_isready -U postgres &> /dev/null; then
+        echo -e "${GREEN}✅ PostgreSQL está funcionando${NC}"
     else
-        echo -e "${YELLOW}⚠️  MongoDB aún no está completamente disponible${NC}"
+        echo -e "${YELLOW}⚠️  PostgreSQL aún no está completamente disponible${NC}"
     fi
 }
 
@@ -163,11 +163,11 @@ show_access_info() {
     echo -e "${BLUE}🌐 Acceso a la aplicación:${NC}"
     echo "   Frontend:  http://localhost:3000"
     echo "   Backend:   http://localhost:3001/api"
-    echo "   MongoDB:   localhost:27017"
+    echo "   PostgreSQL:   localhost:5432"
     echo
-    echo -e "${BLUE}🔐 Credenciales de MongoDB:${NC}"
-    echo "   Usuario:   admin"
-    echo "   Contraseña: password123"
+    echo -e "${BLUE}🔐 Credenciales de PostgreSQL:${NC}"
+    echo "   Usuario:   postgres"
+    echo "   Contraseña: password"
     echo "   Base de datos: wo_tracker"
     echo
     echo -e "${BLUE}📚 Comandos útiles:${NC}"

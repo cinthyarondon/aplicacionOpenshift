@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { AnalystService } from './analyst.service';
-import { Analyst } from './schemas/analyst.schema';
+import { Analyst } from './entities/analyst.entity';
 
 @Controller('analysts')
 export class AnalystController {

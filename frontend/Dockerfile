@@ -1,21 +1,13 @@
-FROM node:20-alpine
+FROM nginx:alpine
 
-WORKDIR /app
+# Copy the React app files
+COPY public/index.html /usr/share/nginx/html/
+COPY public/app.js /usr/share/nginx/html/
+COPY public/app.css /usr/share/nginx/html/
 
-# Copiar archivos necesarios
-COPY package.json server.js ./
-COPY public ./public
+# Copy nginx config
+COPY nginx.conf /etc/nginx/nginx.conf
 
-# Crear usuario no-root
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S reactjs -u 1001
+EXPOSE 80
 
-# Cambiar permisos
-RUN chown -R reactjs:nodejs /app
-USER reactjs
-
-# Exponer puerto
-EXPOSE 3000
-
-# Iniciar aplicación
-CMD ["node", "server.js"]
+CMD ["nginx", "-g", "daemon off;"]

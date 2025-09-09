@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { TechnologyService } from './technology.service';
-import { Technology } from './schemas/technology.schema';
+import { Technology } from './entities/technology.entity';
 
 @Controller('technologies')
 export class TechnologyController {

@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apposs-frontend
+  labels:
+    app: apposs-frontend
+    app.kubernetes.io/name: wo-tracker
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: apposs-frontend
+  template:
+    metadata:
+      labels:
+        app: apposs-frontend
+        component: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: default-route-openshift-image-registry.apps.ocpprd.claro.co/nm-oss-prod/apposs-frontend:latest
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        env:
+        - name: REACT_APP_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: REACT_APP_API_URL
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5

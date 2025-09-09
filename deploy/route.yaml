@@ -1,0 +1,33 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: apposs-frontend-route
+  labels:
+    app: apposs-frontend
+    app.kubernetes.io/name: wo-tracker
+    app.kubernetes.io/component: frontend
+spec:
+  to:
+    kind: Service
+    name: apposs-frontend
+    weight: 100
+  port:
+    targetPort: http
+  wildcardPolicy: None
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: apposs-backend-route
+  labels:
+    app: apposs-backend
+    app.kubernetes.io/name: wo-tracker
+    app.kubernetes.io/component: backend
+spec:
+  to:
+    kind: Service
+    name: apposs-backend
+    weight: 100
+  port:
+    targetPort: http
+  wildcardPolicy: None

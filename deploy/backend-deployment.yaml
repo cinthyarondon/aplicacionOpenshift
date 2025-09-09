@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apposs-backend
+  labels:
+    app: apposs-backend
+    app.kubernetes.io/name: wo-tracker
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: apposs-backend
+  template:
+    metadata:
+      labels:
+        app: apposs-backend
+        component: backend
+    spec:
+      containers:
+      - name: backend
+        image: default-route-openshift-image-registry.apps.ocpprd.claro.co/nm-oss-prod/apposs-backend:latest
+        ports:
+        - containerPort: 3001
+          protocol: TCP
+        env:
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_PORT
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_NAME
+        - name: DB_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_USERNAME
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: password
+        - name: DB_MAX_POOL_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_MAX_POOL_SIZE
+        - name: DB_MIN_POOL_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_MIN_POOL_SIZE
+        - name: DB_IDLE_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_IDLE_TIMEOUT
+        - name: DB_CONNECTION_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: DB_CONNECTION_TIMEOUT
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: NODE_ENV
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: PORT
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3001
+          initialDelaySeconds: 5
+          periodSeconds: 5

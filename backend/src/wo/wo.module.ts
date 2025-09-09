@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { WoService } from './wo.service';
 import { WoController } from './wo.controller';
-import { Wo, WoSchema } from './schemas/wo.schema';
+import { Wo } from './entities/wo.entity';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Wo.name, schema: WoSchema }])],
+  imports: [TypeOrmModule.forFeature([Wo])],
   controllers: [WoController],
   providers: [WoService],
 })

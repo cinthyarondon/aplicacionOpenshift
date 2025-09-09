@@ -1,18 +1,18 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Analyst, AnalystDocument } from './schemas/analyst.schema';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Analyst } from './entities/analyst.entity';
 
 @Injectable()
 export class AnalystService implements OnModuleInit {
-  constructor(@InjectModel(Analyst.name) private analystModel: Model<AnalystDocument>) {}
+  constructor(@InjectRepository(Analyst) private analystRepository: Repository<Analyst>) {}
 
   async onModuleInit() {
     await this.initializeDefaultAnalysts();
   }
 
   private async initializeDefaultAnalysts() {
-    const count = await this.analystModel.countDocuments();
+    const count = await this.analystRepository.count();
     
     if (count === 0) {
       const defaultAnalysts = [
@@ -26,29 +26,33 @@ export class AnalystService implements OnModuleInit {
         { name: 'Yuly Hernandez', order: 8, active: true }
       ];
 
-      await this.analystModel.insertMany(defaultAnalysts);
+      await this.analystRepository.save(defaultAnalysts);
       console.log('Analistas por defecto inicializados');
     }
   }
 
   async findAll(): Promise<Analyst[]> {
-    return this.analystModel.find({ active: true }).sort({ order: 1 }).exec();
+    return this.analystRepository.find({ 
+      where: { active: true },
+      order: { order: 'ASC' }
+    });
   }
 
   async findOne(id: string): Promise<Analyst> {
-    return this.analystModel.findById(id).exec();
+    return this.analystRepository.findOne({ where: { id: parseInt(id) } });
   }
 
   async create(analystData: Partial<Analyst>): Promise<Analyst> {
-    const analyst = new this.analystModel(analystData);
-    return analyst.save();
+    const analyst = this.analystRepository.create(analystData);
+    return this.analystRepository.save(analyst);
   }
 
   async update(id: string, analystData: Partial<Analyst>): Promise<Analyst> {
-    return this.analystModel.findByIdAndUpdate(id, analystData, { new: true }).exec();
+    await this.analystRepository.update(parseInt(id), analystData);
+    return this.findOne(id);
   }
 
   async remove(id: string): Promise<void> {
-    await this.analystModel.findByIdAndUpdate(id, { active: false }).exec();
+    await this.analystRepository.update(parseInt(id), { active: false });
   }
 }
