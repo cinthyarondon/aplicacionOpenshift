@@ -51,6 +51,22 @@ body {
 .btn-warning:hover { background: #e0a800; }
 .btn-sm { padding: 4px 8px; font-size: 12px; }
 
+.user-info {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: #666;
+    margin-right: 15px;
+}
+
+.loading-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+}
+
 .filters {
     background: white;
     padding: 15px;

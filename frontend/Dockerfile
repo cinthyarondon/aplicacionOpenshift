@@ -14,6 +14,7 @@ RUN npm cache clean --force && \
 COPY src ./src
 COPY public ./public
 COPY tsconfig.json ./
+COPY .env* ./
 
 # Build the application - skip type checking for problematic dependencies
 RUN SKIP_PREFLIGHT_CHECK=true TSC_COMPILE_ON_ERROR=true npm run build

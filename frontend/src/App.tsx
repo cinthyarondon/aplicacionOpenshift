@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
+import UserInfo from './components/UserInfo';
 
 interface WO {
   id: number;
@@ -7,6 +8,7 @@ interface WO {
   wo: string;
   microservice: string;
   namespace: string;
+  technology?: string;
   repositoryLink: string;
   pullRequestId: string;
   analystName: string;
@@ -14,6 +16,13 @@ interface WO {
   change?: string;
   comments: Comment[];
   createdAt: string;
+  exceptions?: {
+    description: string;
+    commitmentDate: string;
+    approvedBy: string;
+    createdAt?: string;
+    approvalDate?: string;
+  };
 }
 
 interface Comment {
@@ -23,453 +32,1085 @@ interface Comment {
   createdAt: string;
 }
 
+interface Status {
+  name: string;
+  color: string;
+  backgroundColor: string;
+}
+
+interface Analyst {
+  name: string;
+}
+
+interface Technology {
+  name: string;
+}
+
 // Configuración automática de API URL
 const getAPIUrl = (): string => {
   const hostname = window.location.hostname;
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'http://localhost:3001';
+    return 'http://localhost:3001/api';
   } else {
     const protocol = window.location.protocol;
     const baseUrl = hostname.replace('apposs-frontend-route', 'apposs-backend-route');
-    return `${protocol}//${baseUrl}`;
+    return `${protocol}//${baseUrl}/api`;
   }
 };
 
 const API_BASE_URL = getAPIUrl();
 
 function App() {
-  const [wos, setWOs] = useState<WO[]>([]);
+  const [allWOs, setAllWOs] = useState<WO[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [editingWO, setEditingWO] = useState<WO | null>(null);
+  
+  // Filtros
+  const [searchInput, setSearchInput] = useState('');
+  const [clusterFilter, setClusterFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [analystFilter, setAnalystFilter] = useState('');
+  
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  
+  // Modal estados
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedWO, setSelectedWO] = useState<WO | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  
+  // Datos para selects
+  const [availableStatuses, setAvailableStatuses] = useState<Status[]>([]);
+  const [availableAnalysts, setAvailableAnalysts] = useState<Analyst[]>([]);
+  const [availableTechnologies, setAvailableTechnologies] = useState<Technology[]>([]);
+  
+  // Form data
   const [formData, setFormData] = useState({
-    cluster: 'OpenShift ARO',
+    woId: '',
+    cluster: '',
     wo: '',
     microservice: '',
     namespace: '',
+    technology: '',
     repositoryLink: '',
     pullRequestId: '',
     analystName: '',
-    reviewStatus: 'Pendiente',
-    change: ''
+    reviewStatus: '',
+    change: '',
+    exceptionDescription: '',
+    exceptionCommitmentDate: '',
+    exceptionApprovedBy: ''
   });
 
+  // Comentarios
+  const [commentText, setCommentText] = useState('');
+  const [commentError, setCommentError] = useState<string | null>(null);
+
+  // Filtrar WOs
+  const filteredWOs = useMemo(() => {
+    return allWOs.filter(wo => {
+      const matchesSearch = !searchInput || 
+        wo.wo.toLowerCase().includes(searchInput.toLowerCase()) ||
+        wo.microservice.toLowerCase().includes(searchInput.toLowerCase()) ||
+        wo.namespace.toLowerCase().includes(searchInput.toLowerCase()) ||
+        wo.analystName.toLowerCase().includes(searchInput.toLowerCase());
+      
+      const matchesCluster = !clusterFilter || wo.cluster === clusterFilter;
+      const matchesStatus = !statusFilter || wo.reviewStatus === statusFilter;
+      const matchesAnalyst = !analystFilter || wo.analystName === analystFilter;
+      
+      return matchesSearch && matchesCluster && matchesStatus && matchesAnalyst;
+    });
+  }, [allWOs, searchInput, clusterFilter, statusFilter, analystFilter]);
+
+  // Paginación
+  const totalPages = Math.ceil(filteredWOs.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedWOs = filteredWOs.slice(startIndex, endIndex);
+
+  // Estadísticas
+  const stats = useMemo(() => {
+    return allWOs.reduce((acc: Record<string, number>, wo) => {
+      acc[wo.reviewStatus] = (acc[wo.reviewStatus] || 0) + 1;
+      return acc;
+    }, {});
+  }, [allWOs]);
+
+  // Cargar datos iniciales
   useEffect(() => {
+    loadStatuses();
+    loadAnalysts();
+    loadTechnologies();
     loadWOs();
   }, []);
+
+  // Reset página cuando cambian filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchInput, clusterFilter, statusFilter, analystFilter]);
+
+  const loadStatuses = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/status`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const statuses = await response.json();
+      setAvailableStatuses(statuses);
+    } catch (error) {
+      console.error('Error loading statuses:', error);
+      setAvailableStatuses([
+        { name: 'Pendiente', color: '#856404', backgroundColor: '#fff3cd' },
+        { name: 'En curso', color: '#0c5460', backgroundColor: '#d1ecf1' },
+        { name: 'Finalizado', color: '#155724', backgroundColor: '#d4edda' },
+        { name: 'Terminado con excepciones', color: '#a94442', backgroundColor: '#fbeee6' },
+        { name: 'Cancelado', color: '#721c24', backgroundColor: '#f8d7da' }
+      ]);
+    }
+  };
+
+  const loadAnalysts = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/analysts`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const analysts = await response.json();
+      setAvailableAnalysts(analysts);
+    } catch (error) {
+      console.error('Error loading analysts:', error);
+      setAvailableAnalysts([
+        { name: 'Cesar Carreño' },
+        { name: 'Cinthya Rondon' },
+        { name: 'David Mejia' },
+        { name: 'Jeferson Jimenez' },
+        { name: 'Juan Manuel Diaz' },
+        { name: 'Lina Ticora' },
+        { name: 'Oscar Moya' },
+        { name: 'Yuly Hernandez' }
+      ]);
+    }
+  };
+
+  const loadTechnologies = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/technologies`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const technologies = await response.json();
+      setAvailableTechnologies(technologies);
+    } catch (error) {
+      console.error('Error loading technologies:', error);
+      setAvailableTechnologies([
+        { name: 'NestJS' },
+        { name: 'NodeJS' },
+        { name: 'Spring Boot' }
+      ]);
+    }
+  };
 
   const loadWOs = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch(`${API_BASE_URL}/api/wo`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      console.log('Intentando cargar WOs desde:', `${API_BASE_URL}/wo?limit=1000`);
+      const response = await fetch(`${API_BASE_URL}/wo?limit=1000`);
+      console.log('Respuesta recibida:', response.status, response.statusText);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      setWOs(data.data || []);
-    } catch (err) {
-      console.error('Error loading WOs:', err);
-      setError('Error al cargar las Work Orders');
+      console.log('Datos recibidos:', data);
+      setAllWOs(data.data || []);
+    } catch (error) {
+      console.error('Error en loadWOs:', error);
+      setError(`Error al cargar WOs: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const createWO = async (data: typeof formData) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/wo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      
-      if (response.ok) {
-        setShowForm(false);
-        setFormData({
-          cluster: 'OpenShift ARO',
-          wo: '',
-          microservice: '',
-          namespace: '',
-          repositoryLink: '',
-          pullRequestId: '',
-          analystName: '',
-          reviewStatus: 'Pendiente',
-          change: ''
-        });
-        loadWOs();
-      } else {
-        setError('Error al crear la Work Order');
-      }
-    } catch (err) {
-      console.error('Error creating WO:', err);
-      setError('Error al crear la Work Order');
+  const getStatusStyle = (statusName: string) => {
+    const status = availableStatuses.find(s => s.name === statusName);
+    if (status) {
+      return {
+        color: status.color,
+        backgroundColor: status.backgroundColor
+      };
     }
+    return {
+      color: '#495057',
+      backgroundColor: '#e9ecef'
+    };
   };
 
-  const updateWO = async (id: number, data: Partial<WO>) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/wo/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      
-      if (response.ok) {
-        setEditingWO(null);
-        loadWOs();
-      } else {
-        setError('Error al actualizar la Work Order');
-      }
-    } catch (err) {
-      console.error('Error updating WO:', err);
-      setError('Error al actualizar la Work Order');
+  const exportData = () => {
+    if (filteredWOs.length === 0) {
+      alert('No hay datos para exportar');
+      return;
     }
-  };
 
-  const deleteWO = async (id: number) => {
-    if (window.confirm('¿Estás seguro de que deseas eliminar esta Work Order?')) {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/wo/${id}`, {
-          method: 'DELETE',
-        });
-        
-        if (response.ok) {
-          loadWOs();
-        } else {
-          setError('Error al eliminar la Work Order');
-        }
-      } catch (err) {
-        console.error('Error deleting WO:', err);
-        setError('Error al eliminar la Work Order');
-      }
-    }
-  };
+    const csv = [
+      ['WO', 'Microservicio', 'Namespace', 'Cluster', 'Pull Request', 'Analista', 'Estado', 'Cambio', 'Comentarios', 'Fecha Creación']
+    ];
 
-  const exportToCSV = () => {
-    const headers = ['Cluster', 'WO', 'Microservicio', 'Namespace', 'Repositorio', 'PR ID', 'Analista', 'Estado', 'Cambio', 'Fecha Creación'];
-    const csvContent = [
-      headers.join(','),
-      ...wos.map(wo => [
-        wo.cluster,
+    filteredWOs.forEach(wo => {
+      csv.push([
         wo.wo,
         wo.microservice,
         wo.namespace,
-        wo.repositoryLink,
+        wo.cluster,
         wo.pullRequestId,
         wo.analystName,
         wo.reviewStatus,
         wo.change || '',
-        new Date(wo.createdAt).toLocaleDateString()
-      ].map(field => `"${field}"`).join(','))
-    ].join('\n');
+        wo.comments ? wo.comments.length.toString() : '0',
+        new Date(wo.createdAt).toLocaleDateString('es-ES')
+      ]);
+    });
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const csvContent = csv.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.setAttribute('hidden', '');
-    a.setAttribute('href', url);
-    a.setAttribute('download', `work-orders-${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(a);
+    a.href = url;
+    a.download = `wo-tracker-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
-    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    createWO(formData);
+  const handleCreateWO = () => {
+    setFormData({
+      woId: '',
+      cluster: '',
+      wo: '',
+      microservice: '',
+      namespace: '',
+      technology: '',
+      repositoryLink: '',
+      pullRequestId: '',
+      analystName: '',
+      reviewStatus: '',
+      change: '',
+      exceptionDescription: '',
+      exceptionCommitmentDate: '',
+      exceptionApprovedBy: ''
+    });
+    setModalError(null);
+    setShowCreateModal(true);
   };
 
-  const handleEdit = (wo: WO) => {
-    setEditingWO({...wo});
+  const handleEditWO = (wo: WO) => {
+    setFormData({
+      woId: wo.id.toString(),
+      cluster: wo.cluster,
+      wo: wo.wo,
+      microservice: wo.microservice,
+      namespace: wo.namespace,
+      technology: wo.technology || '',
+      repositoryLink: wo.repositoryLink,
+      pullRequestId: wo.pullRequestId,
+      analystName: wo.analystName,
+      reviewStatus: wo.reviewStatus,
+      change: wo.change || '',
+      exceptionDescription: wo.exceptions?.description || '',
+      exceptionCommitmentDate: wo.exceptions?.commitmentDate ? 
+        new Date(wo.exceptions.commitmentDate).toISOString().split('T')[0] : '',
+      exceptionApprovedBy: wo.exceptions?.approvedBy || ''
+    });
+    setModalError(null);
+    setShowCreateModal(true);
   };
 
-  const handleSaveEdit = () => {
-    if (editingWO) {
-      updateWO(editingWO.id, {
-        reviewStatus: editingWO.reviewStatus,
-        change: editingWO.change
+  const handleDeleteWO = async (id: number) => {
+    const wo = allWOs.find(w => w.id === id);
+    if (!wo) return;
+
+    if (!window.confirm(`¿Estás seguro de eliminar ${wo.wo}?`)) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/wo/${id}`, {
+        method: 'DELETE'
       });
+      
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      
+      await loadWOs();
+    } catch (error) {
+      setError(`Error al eliminar WO: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     }
   };
 
-  const handleCancelEdit = () => {
-    setEditingWO(null);
+  const saveWO = async () => {
+    try {
+      const isEdit = !!formData.woId;
+      const status = formData.reviewStatus;
+
+      // Validación para excepciones
+      if (status === 'Terminado con excepciones') {
+        if (!formData.exceptionDescription || !formData.exceptionCommitmentDate || !formData.exceptionApprovedBy) {
+          setModalError('Para el estado "Terminado con excepciones" debe completar todos los campos de excepciones');
+          return;
+        }
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const selectedDate = new Date(formData.exceptionCommitmentDate);
+        
+        if (selectedDate < today) {
+          setModalError('La fecha de compromiso no puede ser anterior a hoy');
+          return;
+        }
+      }
+
+      // Validar URL
+      const urlPattern = /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
+      if (!urlPattern.test(formData.repositoryLink)) {
+        setModalError('Por favor ingrese una URL válida para el repositorio (debe comenzar con http:// o https://)');
+        return;
+      }
+
+      const data = {
+        cluster: formData.cluster,
+        wo: formData.wo,
+        microservice: formData.microservice,
+        namespace: formData.namespace,
+        technology: formData.technology,
+        repositoryLink: formData.repositoryLink,
+        pullRequestId: formData.pullRequestId,
+        analystName: formData.analystName,
+        reviewStatus: status === 'Terminado con excepciones' ? 'En curso' : status,
+        change: formData.change
+      };
+
+      const url = isEdit ? `${API_BASE_URL}/wo/${formData.woId}` : `${API_BASE_URL}/wo`;
+      const method = isEdit ? 'PATCH' : 'POST';
+
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      let finalWoId = formData.woId;
+      
+      if (!isEdit) {
+        const createdWo = await response.json();
+        finalWoId = createdWo.id;
+      }
+
+      // Agregar excepción si es necesario
+      if (status === 'Terminado con excepciones') {
+        const exceptionData = {
+          description: formData.exceptionDescription,
+          commitmentDate: formData.exceptionCommitmentDate,
+          approvedBy: formData.exceptionApprovedBy
+        };
+
+        const exceptionResponse = await fetch(`${API_BASE_URL}/wo/${finalWoId}/exception`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(exceptionData)
+        });
+
+        if (!exceptionResponse.ok) {
+          const errorData = await exceptionResponse.json().catch(() => ({}));
+          throw new Error(`Error al agregar excepción: ${errorData.message || exceptionResponse.status}`);
+        }
+      }
+
+      setShowCreateModal(false);
+      await loadWOs();
+    } catch (error) {
+      setModalError(`Error al guardar WO: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+    }
   };
 
   const showWODetails = (wo: WO) => {
     setSelectedWO(wo);
-    setShowDetails(true);
+    setCommentText('');
+    setCommentError(null);
+    setShowDetailsModal(true);
+  };
+
+  const addComment = async () => {
+    if (!commentText.trim()) {
+      setCommentError('Por favor escribe un comentario');
+      return;
+    }
+
+    if (!selectedWO) {
+      setCommentError('Error: No se encontró la WO seleccionada');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/wo/${selectedWO.id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: commentText, author: 'Usuario' })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      const updatedWO = await response.json();
+      
+      // Actualizar WO en arrays locales
+      const index = allWOs.findIndex(w => w.id === updatedWO.id);
+      if (index !== -1) {
+        const newAllWOs = [...allWOs];
+        newAllWOs[index] = updatedWO;
+        setAllWOs(newAllWOs);
+      }
+      
+      setSelectedWO(updatedWO);
+      setCommentText('');
+      setCommentError(null);
+
+    } catch (error) {
+      setCommentError(`Error al agregar comentario: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+    }
+  };
+
+  const changePage = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    setCurrentPage(page);
+  };
+
+  const renderStats = () => {
+    return availableStatuses.map(status => {
+      const count = stats[status.name] || 0;
+      return (
+        <div key={status.name} className="stat-card">
+          <div className="stat-number" style={{ color: status.color }}>{count}</div>
+          <div className="stat-label">{status.name}</div>
+        </div>
+      );
+    });
+  };
+
+  const renderTable = () => {
+    const startIdx = (currentPage - 1) * pageSize + 1;
+    const endIdx = Math.min(startIdx + pageSize - 1, filteredWOs.length);
+
+    return (
+      <div className="table-container" style={{ display: filteredWOs.length === 0 ? 'none' : 'block' }}>
+        <div className="table-header">
+          <div className="results-info">
+            Mostrando {startIdx} - {endIdx} de {filteredWOs.length} resultados
+          </div>
+          <div className="page-size">
+            <label>Mostrar:</label>
+            <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+            <span>por página</span>
+          </div>
+        </div>
+        <div className="table-wrapper">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>WO</th>
+                <th>MICROSERVICIO</th>
+                <th>NAMESPACE</th>
+                <th>CLUSTER</th>
+                <th>PULL REQUEST</th>
+                <th>ANALISTA</th>
+                <th>ESTADO</th>
+                <th>COMENTARIOS</th>
+                <th>ACCIONES</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedWOs.map(wo => {
+                const statusStyle = getStatusStyle(wo.reviewStatus);
+                return (
+                  <tr key={wo.id} onClick={() => showWODetails(wo)} style={{ cursor: 'pointer' }} title="Click para ver detalles">
+                    <td><strong>{wo.wo}</strong></td>
+                    <td>{wo.microservice}</td>
+                    <td>{wo.namespace}</td>
+                    <td>{wo.cluster}</td>
+                    <td><a href={wo.repositoryLink} target="_blank" rel="noopener noreferrer">{wo.pullRequestId}</a></td>
+                    <td>{wo.analystName}</td>
+                    <td>
+                      <span className="status-badge" style={{ color: statusStyle.color, backgroundColor: statusStyle.backgroundColor }}>
+                        {wo.reviewStatus}
+                      </span>
+                    </td>
+                    <td>{wo.comments ? wo.comments.length : 0}</td>
+                    <td>
+                      {wo.reviewStatus !== "Finalizado" ? (
+                        <div className="actions">
+                          <button className="btn btn-sm btn-warning" onClick={(e) => { e.stopPropagation(); handleEditWO(wo); }} title="Editar">✏️</button>
+                          <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); handleDeleteWO(wo.id); }} title="Eliminar">🗑️</button>
+                        </div>
+                      ) : (
+                        <span>&nbsp;</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  const renderMobileCards = () => {
+    return (
+      <div className="mobile-cards">
+        {paginatedWOs.map(wo => {
+          const statusStyle = getStatusStyle(wo.reviewStatus);
+          return (
+            <div key={wo.id} className="wo-card" onClick={() => showWODetails(wo)} style={{ cursor: 'pointer' }} title="Click para ver detalles">
+              <div className="card-header">
+                <div className="card-title">{wo.wo}</div>
+                <span className="status-badge" style={{ color: statusStyle.color, backgroundColor: statusStyle.backgroundColor }}>
+                  {wo.reviewStatus}
+                </span>
+              </div>
+              <div className="card-row">
+                <span className="card-label">Microservicio:</span>
+                <span>{wo.microservice}</span>
+              </div>
+              <div className="card-row">
+                <span className="card-label">Namespace:</span>
+                <span>{wo.namespace}</span>
+              </div>
+              <div className="card-row">
+                <span className="card-label">Cluster:</span>
+                <span>{wo.cluster}</span>
+              </div>
+              <div className="card-row">
+                <span className="card-label">Analista:</span>
+                <span>{wo.analystName}</span>
+              </div>
+              <div className="card-row">
+                <span className="card-label">Comentarios:</span>
+                <span>{wo.comments ? wo.comments.length : 0}</span>
+              </div>
+              <div className="card-actions">
+                <button className="btn btn-sm btn-warning" onClick={(e) => { e.stopPropagation(); handleEditWO(wo); }}>Editar</button>
+                <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); handleDeleteWO(wo.id); }}>Eliminar</button>
+                <a href={wo.repositoryLink} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-secondary" onClick={(e) => e.stopPropagation()}>Ver Repo</a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderPagination = () => {
+    if (totalPages <= 1) return null;
+
+    const startIdx = (currentPage - 1) * pageSize + 1;
+    const endIdx = Math.min(startIdx + pageSize - 1, filteredWOs.length);
+
+    let controls = [];
+    
+    // Botón anterior
+    controls.push(
+      <button
+        key="prev"
+        className="page-btn"
+        onClick={() => changePage(currentPage - 1)}
+        disabled={currentPage === 1}
+      >
+        ‹ Anterior
+      </button>
+    );
+    
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(totalPages, currentPage + 2);
+    
+    if (startPage > 1) {
+      controls.push(
+        <button key="1" className="page-btn" onClick={() => changePage(1)}>1</button>
+      );
+      if (startPage > 2) {
+        controls.push(<span key="dots1" className="page-btn" style={{ cursor: 'default' }}>...</span>);
+      }
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+      controls.push(
+        <button
+          key={i}
+          className={`page-btn ${i === currentPage ? 'active' : ''}`}
+          onClick={() => changePage(i)}
+        >
+          {i}
+        </button>
+      );
+    }
+    
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) {
+        controls.push(<span key="dots2" className="page-btn" style={{ cursor: 'default' }}>...</span>);
+      }
+      controls.push(
+        <button key={totalPages} className="page-btn" onClick={() => changePage(totalPages)}>
+          {totalPages}
+        </button>
+      );
+    }
+    
+    // Botón siguiente
+    controls.push(
+      <button
+        key="next"
+        className="page-btn"
+        onClick={() => changePage(currentPage + 1)}
+        disabled={currentPage === totalPages}
+      >
+        Siguiente ›
+      </button>
+    );
+
+    return (
+      <div className="pagination">
+        <div className="pagination-info">
+          Página {currentPage} de {totalPages} ({startIdx}-{endIdx} de {filteredWOs.length})
+        </div>
+        <div className="pagination-controls">
+          {controls}
+        </div>
+      </div>
+    );
+  };
+
+  const renderCommentsHTML = (comments: Comment[] | undefined) => {
+    if (!comments || comments.length === 0) {
+      return (
+        <div style={{ textAlign: 'center', padding: '40px', color: '#6c757d', fontStyle: 'italic' }}>
+          <svg style={{ width: '48px', height: '48px', marginBottom: '16px', opacity: 0.5 }} fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd"></path>
+          </svg>
+          <p>No hay comentarios aún</p>
+          <p style={{ fontSize: '14px' }}>Agrega el primer comentario</p>
+        </div>
+      );
+    }
+
+    return comments
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .map((comment, index) => (
+        <div key={comment.id || index} style={{
+          background: index === 0 ? '#e8f5e8' : '#f8f9fa',
+          padding: '15px',
+          borderRadius: '8px',
+          marginBottom: '12px',
+          borderLeft: `4px solid ${index === 0 ? '#28a745' : '#6c757d'}`,
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            {index === 0 && <span style={{ background: '#28a745', color: 'white', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 'bold' }}>MÁS RECIENTE</span>}
+            <small style={{ color: '#6c757d', marginLeft: 'auto' }}>
+              {new Date(comment.createdAt).toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
+            </small>
+          </div>
+          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, color: '#495057' }}>{comment.text}</div>
+        </div>
+      ));
   };
 
   return (
     <div className="container">
       <div className="header">
         <h1>Control de cambios</h1>
+        <p>Sistema de seguimiento de Work Orders</p>
         <div className="header-actions">
-          <button className="btn btn-secondary" onClick={exportToCSV} disabled={wos.length === 0}>
-            📊 Exportar CSV
-          </button>
-          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-            + Nueva WO
-          </button>
+          <UserInfo />
+          <button className="btn btn-primary" onClick={handleCreateWO}>Nueva WO</button>
+          <button className="btn btn-success" onClick={exportData}>Exportar CSV</button>
+          <button className="btn btn-secondary" onClick={loadWOs}>Actualizar</button>
         </div>
       </div>
 
-      {error && <div className="error">{error}</div>}
-
-      {loading ? (
-        <div className="loading">Cargando...</div>
-      ) : (
-        <div className="table-container">
-          <table className="table">
-              <thead>
-                <tr>
-                  <th>Cluster</th>
-                  <th>WO</th>
-                  <th>Microservicio</th>
-                  <th>Namespace</th>
-                  <th>Analista</th>
-                  <th>Estado</th>
-                  <th>Fecha</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {wos.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="empty-row">
-                      No hay Work Orders registradas
-                    </td>
-                  </tr>
-                ) : (
-                  wos.map(wo => (
-                    <tr key={wo.id} className="wo-row">
-                      <td>{wo.cluster}</td>
-                      <td>
-                        <button 
-                          className="link-button" 
-                          onClick={() => showWODetails(wo)}
-                        >
-                          {wo.wo}
-                        </button>
-                      </td>
-                      <td>{wo.microservice}</td>
-                      <td>{wo.namespace}</td>
-                      <td>{wo.analystName}</td>
-                      <td>
-                        {editingWO?.id === wo.id ? (
-                          <select
-                            value={editingWO.reviewStatus}
-                            onChange={(e) => setEditingWO({...editingWO, reviewStatus: e.target.value})}
-                            className="inline-select"
-                          >
-                            <option value="Pendiente">Pendiente</option>
-                            <option value="En curso">En curso</option>
-                            <option value="Finalizado">Finalizado</option>
-                            <option value="Cancelado">Cancelado</option>
-                          </select>
-                        ) : (
-                          <span className={`status-badge status-${wo.reviewStatus.toLowerCase().replace(' ', '-')}`}>
-                            {wo.reviewStatus}
-                          </span>
-                        )}
-                      </td>
-                      <td>{new Date(wo.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        <div className="actions">
-                          {editingWO?.id === wo.id ? (
-                            <>
-                              <button className="btn btn-sm btn-primary" onClick={handleSaveEdit}>
-                                ✓
-                              </button>
-                              <button className="btn btn-sm btn-secondary" onClick={handleCancelEdit}>
-                                ✕
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button className="btn btn-sm btn-secondary" onClick={() => handleEdit(wo)}>
-                                ✏️
-                              </button>
-                              <button className="btn btn-sm btn-danger" onClick={() => deleteWO(wo.id)}>
-                                🗑️
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+      <div className="filters">
+        <div className="filters-row">
+          <div className="filter-group">
+            <label>Buscar</label>
+            <input 
+              type="text" 
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="WO, microservicio, analista..." 
+            />
           </div>
-        )}
+          <div className="filter-group">
+            <label>Cluster</label>
+            <select value={clusterFilter} onChange={(e) => setClusterFilter(e.target.value)}>
+              <option value="">Todos</option>
+              <option value="ARO">ARO</option>
+              <option value="On-Premise">On-Premise</option>
+            </select>
+          </div>
+          <div className="filter-group">
+            <label>Estado</label>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">Todos</option>
+              {availableStatuses.map(status => (
+                <option key={status.name} value={status.name}>{status.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label>Analista</label>
+            <select value={analystFilter} onChange={(e) => setAnalystFilter(e.target.value)}>
+              <option value="">Todos</option>
+              {availableAnalysts.map(analyst => (
+                <option key={analyst.name} value={analyst.name}>{analyst.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
 
-      {/* Form Modal */}
-      {showForm && (
-        <div className="modal show" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div className="modal-content">
+      <div className="stats">
+        {renderStats()}
+      </div>
+
+      {error && (
+        <div className="error">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <div className="loading">
+          Cargando...
+        </div>
+      )}
+
+      {!loading && filteredWOs.length === 0 && (
+        <div className="empty">
+          <h3>No hay Work Orders</h3>
+          <p>Comienza creando una nueva Work Order</p>
+          <button className="btn btn-primary" onClick={handleCreateWO}>Crear Primera WO</button>
+        </div>
+      )}
+
+      {!loading && filteredWOs.length > 0 && (
+        <>
+          {renderTable()}
+          {renderMobileCards()}
+          {renderPagination()}
+        </>
+      )}
+
+      {/* Modal Crear/Editar */}
+      {showCreateModal && (
+        <div className="modal show">
+          <div className="modal-content" style={{ maxWidth: '700px' }}>
             <div className="modal-header">
-              <h3>Nueva Work Order</h3>
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowForm(false)}>×</button>
+              <h3>{formData.woId ? 'Editar' : 'Nueva'} Work Order</h3>
+              <button className="btn btn-sm btn-secondary" onClick={() => setShowCreateModal(false)}>×</button>
             </div>
-            
-            <form onSubmit={handleSubmit} className="modal-body">
-              <div className="form-row">
+            <div className="modal-body">
+              {modalError && (
+                <div className="error">
+                  {modalError}
+                </div>
+              )}
+              <form onSubmit={(e) => { e.preventDefault(); saveWO(); }}>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Cluster *</label>
+                    <select value={formData.cluster} onChange={(e) => setFormData({...formData, cluster: e.target.value})} required>
+                      <option value="">Seleccionar cluster</option>
+                      <option value="ARO">ARO</option>
+                      <option value="On-Premise">On-Premise</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>WO *</label>
+                    <input 
+                      type="text" 
+                      value={formData.wo}
+                      onChange={(e) => setFormData({...formData, wo: e.target.value})}
+                      placeholder="WO000000000000" 
+                      required 
+                    />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Microservicio *</label>
+                    <input 
+                      type="text" 
+                      value={formData.microservice}
+                      onChange={(e) => setFormData({...formData, microservice: e.target.value})}
+                      placeholder="Nombre del microservicio" 
+                      required 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Namespace *</label>
+                    <input 
+                      type="text" 
+                      value={formData.namespace}
+                      onChange={(e) => setFormData({...formData, namespace: e.target.value})}
+                      placeholder="Namespace del proyecto" 
+                      required 
+                    />
+                  </div>
+                </div>
+                
                 <div className="form-group">
-                  <label>Cluster</label>
-                  <select 
-                    value={formData.cluster} 
-                    onChange={(e) => setFormData({...formData, cluster: e.target.value})}
-                    required
-                  >
-                    <option value="OpenShift ARO">OpenShift ARO</option>
-                    <option value="On-Premise">On-Premise</option>
+                  <label>Tecnología *</label>
+                  <select value={formData.technology} onChange={(e) => setFormData({...formData, technology: e.target.value})} required>
+                    <option value="">Seleccionar tecnología</option>
+                    {availableTechnologies.map(tech => (
+                      <option key={tech.name} value={tech.name}>{tech.name}</option>
+                    ))}
                   </select>
                 </div>
                 
                 <div className="form-group">
-                  <label>WO</label>
+                  <label>Repositorio *</label>
                   <input 
-                    type="text" 
-                    value={formData.wo} 
-                    onChange={(e) => setFormData({...formData, wo: e.target.value})}
+                    type="url" 
+                    value={formData.repositoryLink}
+                    onChange={(e) => setFormData({...formData, repositoryLink: e.target.value})}
+                    placeholder="https://dev.azure.com/..." 
                     required 
                   />
                 </div>
-              </div>
-
-              <div className="form-row">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Pull Request ID *</label>
+                    <input 
+                      type="text" 
+                      value={formData.pullRequestId}
+                      onChange={(e) => setFormData({...formData, pullRequestId: e.target.value})}
+                      placeholder="12345" 
+                      required 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Analista *</label>
+                    <select value={formData.analystName} onChange={(e) => setFormData({...formData, analystName: e.target.value})} required>
+                      <option value="">Seleccionar analista</option>
+                      {availableAnalysts.map(analyst => (
+                        <option key={analyst.name} value={analyst.name}>{analyst.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
                 <div className="form-group">
-                  <label>Microservicio</label>
-                  <input 
-                    type="text" 
-                    value={formData.microservice} 
-                    onChange={(e) => setFormData({...formData, microservice: e.target.value})}
-                    required 
-                  />
+                  <label>Estado *</label>
+                  <select value={formData.reviewStatus} onChange={(e) => setFormData({...formData, reviewStatus: e.target.value})} required>
+                    <option value="">Seleccionar estado</option>
+                    {availableStatuses.map(status => (
+                      <option key={status.name} value={status.name}>{status.name}</option>
+                    ))}
+                  </select>
                 </div>
-                
                 <div className="form-group">
-                  <label>Namespace</label>
-                  <input 
-                    type="text" 
-                    value={formData.namespace} 
-                    onChange={(e) => setFormData({...formData, namespace: e.target.value})}
-                    required 
+                  <label>Cambio (Opcional)</label>
+                  <textarea 
+                    value={formData.change}
+                    onChange={(e) => setFormData({...formData, change: e.target.value})}
+                    placeholder="Descripción del cambio..."
                   />
                 </div>
-              </div>
 
-              <div className="form-group">
-                <label>Repositorio</label>
-                <input 
-                  type="url" 
-                  value={formData.repositoryLink} 
-                  onChange={(e) => setFormData({...formData, repositoryLink: e.target.value})}
-                  required 
-                />
-              </div>
+                {/* Sección de Excepciones */}
+                {formData.reviewStatus === 'Terminado con excepciones' && (
+                  <div style={{ marginTop: '25px', paddingTop: '20px', borderTop: '2px solid #ff9800' }}>
+                    <div style={{ background: '#fff3cd', padding: '12px', borderRadius: '6px', marginBottom: '20px', borderLeft: '4px solid #ffc107' }}>
+                      <strong>🚨 Registro de Excepciones</strong><br/>
+                      <small style={{ color: '#856404' }}>Complete todos los campos para registrar las excepciones encontradas.</small>
+                    </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Pull Request ID</label>
-                  <input 
-                    type="text" 
-                    value={formData.pullRequestId} 
-                    onChange={(e) => setFormData({...formData, pullRequestId: e.target.value})}
-                    required 
-                  />
-                </div>
-                
-                <div className="form-group">
-                  <label>Analista</label>
-                  <input 
-                    type="text" 
-                    value={formData.analystName} 
-                    onChange={(e) => setFormData({...formData, analystName: e.target.value})}
-                    required 
-                  />
-                </div>
-              </div>
+                    <div className="form-group">
+                      <label>Descripción de Excepciones *</label>
+                      <textarea 
+                        value={formData.exceptionDescription}
+                        onChange={(e) => setFormData({...formData, exceptionDescription: e.target.value})}
+                        rows={4}
+                        placeholder="Describe detalladamente las excepciones encontradas..."
+                        style={{ resize: 'vertical' }}
+                        required
+                      />
+                    </div>
 
-              <div className="form-group">
-                <label>Estado</label>
-                <select 
-                  value={formData.reviewStatus} 
-                  onChange={(e) => setFormData({...formData, reviewStatus: e.target.value})}
-                  required
-                >
-                  <option value="Pendiente">Pendiente</option>
-                  <option value="En curso">En curso</option>
-                  <option value="Finalizado">Finalizado</option>
-                  <option value="Cancelado">Cancelado</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>Cambio (opcional)</label>
-                <textarea 
-                  value={formData.change} 
-                  onChange={(e) => setFormData({...formData, change: e.target.value})}
-                  rows={3}
-                  placeholder="Descripción del cambio realizado..."
-                />
-              </div>
-
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>
-                  Cancelar
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  Crear WO
-                </button>
-              </div>
-            </form>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label>Fecha de Compromiso *</label>
+                        <input 
+                          type="date" 
+                          value={formData.exceptionCommitmentDate}
+                          onChange={(e) => setFormData({...formData, exceptionCommitmentDate: e.target.value})}
+                          min={new Date().toISOString().split('T')[0]}
+                          required
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label>Quién Aprobó las Excepciones *</label>
+                        <input 
+                          type="text" 
+                          value={formData.exceptionApprovedBy}
+                          onChange={(e) => setFormData({...formData, exceptionApprovedBy: e.target.value})}
+                          placeholder="Nombre de quien dio el aval"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </form>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowCreateModal(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={saveWO}>Guardar</button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Details Modal */}
-      {showDetails && selectedWO && (
-        <div className="modal show" onClick={(e) => e.target === e.currentTarget && setShowDetails(false)}>
-          <div className="modal-content">
+      {/* Modal Detalles */}
+      {showDetailsModal && selectedWO && (
+        <div className="modal show">
+          <div className="modal-content" style={{ maxWidth: '800px' }}>
             <div className="modal-header">
-              <h3>Detalles de WO: {selectedWO.wo}</h3>
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowDetails(false)}>×</button>
+              <h3>Work Order: {selectedWO.wo}</h3>
+              <button className="btn btn-sm btn-secondary" onClick={() => setShowDetailsModal(false)}>×</button>
             </div>
-            
             <div className="modal-body">
-              <p><strong>Cluster:</strong> {selectedWO.cluster}</p>
-              <p><strong>Microservicio:</strong> {selectedWO.microservice}</p>
-              <p><strong>Namespace:</strong> {selectedWO.namespace}</p>
-              <p><strong>Repositorio:</strong> 
-                <a href={selectedWO.repositoryLink} target="_blank" rel="noopener noreferrer">
-                  {selectedWO.repositoryLink}
-                </a>
-              </p>
-              <p><strong>Pull Request ID:</strong> {selectedWO.pullRequestId}</p>
-              <p><strong>Analista:</strong> {selectedWO.analystName}</p>
-              <p><strong>Estado:</strong>
-                <span className="status-badge">
-                  {selectedWO.reviewStatus}
-                </span>
-              </p>
-              <p><strong>Cambio:</strong> {selectedWO.change || 'Sin cambios especificados'}</p>
-
-              <hr />
-              <h4>Comentarios ({selectedWO.comments?.length || 0})</h4>
-              {selectedWO.comments?.map(comment => (
-                <div key={comment.id}>
-                  <p><strong>{comment.author}</strong> - <small>{new Date(comment.createdAt).toLocaleString()}</small></p>
-                  <p>{comment.text}</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                <div>
+                  <h4 style={{ marginBottom: '15px', color: '#2c3e50' }}>📋 Información General</h4>
+                  <div style={{ marginBottom: '10px' }}><strong>WO:</strong> {selectedWO.wo}</div>
+                  <div style={{ marginBottom: '10px' }}><strong>Microservicio:</strong> {selectedWO.microservice}</div>
+                  <div style={{ marginBottom: '10px' }}><strong>Namespace:</strong> {selectedWO.namespace}</div>
+                  <div style={{ marginBottom: '10px' }}><strong>Tecnología:</strong> {selectedWO.technology || 'No especificada'}</div>
+                  <div style={{ marginBottom: '10px' }}><strong>Cluster:</strong> {selectedWO.cluster}</div>
+                  <div style={{ marginBottom: '10px' }}><strong>Analista:</strong> {selectedWO.analystName}</div>
                 </div>
-              )) || <p>Sin comentarios</p>}
+                <div>
+                  <h4 style={{ marginBottom: '15px', color: '#2c3e50' }}>📊 Estado y Enlaces</h4>
+                  <div style={{ marginBottom: '10px' }}>
+                    <strong>Estado:</strong> 
+                    <span className="status-badge" style={{ 
+                      color: getStatusStyle(selectedWO.reviewStatus).color, 
+                      backgroundColor: getStatusStyle(selectedWO.reviewStatus).backgroundColor, 
+                      marginLeft: '8px' 
+                    }}>
+                      {selectedWO.reviewStatus}
+                    </span>
+                  </div>
+                  <div style={{ marginBottom: '10px' }}><strong>Pull Request:</strong> {selectedWO.pullRequestId}</div>
+                  <div style={{ marginBottom: '10px' }}>
+                    <strong>Repositorio:</strong><br/>
+                    <a href={selectedWO.repositoryLink} target="_blank" rel="noopener noreferrer" style={{ color: '#007bff', wordBreak: 'break-all' }}>{selectedWO.repositoryLink}</a>
+                  </div>
+                  <div style={{ marginBottom: '10px' }}>
+                    <strong>Fecha de Creación:</strong> {new Date(selectedWO.createdAt).toLocaleDateString('es-ES', {
+                      year: 'numeric',
+                      month: 'long', 
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </div>
+                </div>
+              </div>
+              
+              {selectedWO.change && (
+                <div style={{ marginBottom: '20px' }}>
+                  <h4 style={{ marginBottom: '10px', color: '#2c3e50' }}>📝 Descripción del Cambio</h4>
+                  <div style={{ background: '#f8f9fa', padding: '15px', borderRadius: '8px', borderLeft: '4px solid #007bff' }}>
+                    {selectedWO.change}
+                  </div>
+                </div>
+              )}
+
+              {selectedWO.exceptions && (
+                <div style={{ marginBottom: '20px' }}>
+                  <h4 style={{ marginBottom: '15px', color: '#2c3e50' }}>🚨 Excepciones Registradas</h4>
+                  <div style={{ background: '#fff8e1', padding: '20px', borderRadius: '8px', borderLeft: '4px solid #ff9800', border: '1px solid #ffe0b2' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+                      <div><strong>📅 Fecha de Compromiso:</strong><br/>{new Date(selectedWO.exceptions.commitmentDate).toLocaleDateString('es-ES')}</div>
+                      <div><strong>✅ Aprobado por:</strong><br/>{selectedWO.exceptions.approvedBy}</div>
+                      <div><strong>📝 Registrado:</strong><br/>{new Date(selectedWO.exceptions.createdAt || selectedWO.exceptions.approvalDate || '').toLocaleDateString('es-ES')}</div>
+                    </div>
+                    <div style={{ marginTop: '15px' }}>
+                      <strong style={{ color: '#e65100' }}>📋 Descripción de Excepciones:</strong>
+                      <div style={{ background: 'white', padding: '12px', borderRadius: '4px', marginTop: '8px', whiteSpace: 'pre-wrap', border: '1px solid #ffcc02' }}>
+                        {selectedWO.exceptions.description}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              <div>
+                <h4 style={{ marginBottom: '15px', color: '#2c3e50' }}>
+                  💬 Historial de Comentarios ({selectedWO.comments ? selectedWO.comments.length : 0})
+                </h4>
+                <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                  {renderCommentsHTML(selectedWO.comments)}
+                </div>
+              </div>
+              
+              {/* Formulario para nuevo comentario */}
+              <div style={{ marginTop: '30px', paddingTop: '20px', borderTop: '2px solid #e9ecef' }}>
+                <h4 style={{ marginBottom: '15px', color: '#2c3e50' }}>
+                  <svg style={{ width: '20px', height: '20px', marginRight: '8px', verticalAlign: 'middle' }} fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd"></path>
+                  </svg>
+                  Agregar Comentario
+                </h4>
+                {commentError && (
+                  <div className="error">
+                    {commentError}
+                  </div>
+                )}
+                <form onSubmit={(e) => { e.preventDefault(); addComment(); }} style={{ display: 'grid', gap: '15px' }}>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label style={{ display: 'block', marginBottom: '5px', fontWeight: 500 }}>Comentario *</label>
+                    <textarea 
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      rows={4} 
+                      placeholder="Escribe tu comentario aquí..." 
+                      required
+                      style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px', resize: 'vertical', minHeight: '100px' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                    <button type="button" className="btn btn-secondary" onClick={() => { setCommentText(''); setCommentError(null); }}>Limpiar</button>
+                    <button type="submit" className="btn btn-success">
+                      <svg style={{ width: '16px', height: '16px', marginRight: '6px' }} fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clipRule="evenodd"></path>
+                      </svg>
+                      Agregar Comentario
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowDetailsModal(false)}>Cerrar</button>
             </div>
           </div>
         </div>
