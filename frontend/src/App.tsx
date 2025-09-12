@@ -23,7 +23,19 @@ interface Comment {
   createdAt: string;
 }
 
-const API_BASE_URL = 'http://localhost:3001';
+// Configuración automática de API URL
+const getAPIUrl = (): string => {
+  const hostname = window.location.hostname;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:3001';
+  } else {
+    const protocol = window.location.protocol;
+    const baseUrl = hostname.replace('apposs-frontend-route', 'apposs-backend-route');
+    return `${protocol}//${baseUrl}`;
+  }
+};
+
+const API_BASE_URL = getAPIUrl();
 
 function App() {
   const [wos, setWOs] = useState<WO[]>([]);
@@ -194,30 +206,26 @@ function App() {
   };
 
   return (
-    <div className="App">
-      <header className="app-header">
-        <div>
-          <h1>Control de cambios</h1>
-          <p>Sistema de seguimiento de Work Orders</p>
-        </div>
+    <div className="container">
+      <div className="header">
+        <h1>Control de cambios</h1>
         <div className="header-actions">
-          <button className="btn-secondary" onClick={exportToCSV} disabled={wos.length === 0}>
+          <button className="btn btn-secondary" onClick={exportToCSV} disabled={wos.length === 0}>
             📊 Exportar CSV
           </button>
-          <button className="btn-primary" onClick={() => setShowForm(true)}>
+          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
             + Nueva WO
           </button>
         </div>
-      </header>
+      </div>
 
-      {error && <div className="error-message">{error}</div>}
+      {error && <div className="error">{error}</div>}
 
-      <main className="main-content">
-        {loading ? (
-          <div className="loading">Cargando...</div>
-        ) : (
-          <div className="table-container">
-            <table className="wo-table">
+      {loading ? (
+        <div className="loading">Cargando...</div>
+      ) : (
+        <div className="table-container">
+          <table className="table">
               <thead>
                 <tr>
                   <th>Cluster</th>
@@ -272,22 +280,22 @@ function App() {
                       </td>
                       <td>{new Date(wo.createdAt).toLocaleDateString()}</td>
                       <td>
-                        <div className="action-buttons">
+                        <div className="actions">
                           {editingWO?.id === wo.id ? (
                             <>
-                              <button className="btn-sm btn-primary" onClick={handleSaveEdit}>
+                              <button className="btn btn-sm btn-primary" onClick={handleSaveEdit}>
                                 ✓
                               </button>
-                              <button className="btn-sm btn-secondary" onClick={handleCancelEdit}>
+                              <button className="btn btn-sm btn-secondary" onClick={handleCancelEdit}>
                                 ✕
                               </button>
                             </>
                           ) : (
                             <>
-                              <button className="btn-sm btn-secondary" onClick={() => handleEdit(wo)}>
+                              <button className="btn btn-sm btn-secondary" onClick={() => handleEdit(wo)}>
                                 ✏️
                               </button>
-                              <button className="btn-sm btn-danger" onClick={() => deleteWO(wo.id)}>
+                              <button className="btn btn-sm btn-danger" onClick={() => deleteWO(wo.id)}>
                                 🗑️
                               </button>
                             </>
@@ -301,18 +309,17 @@ function App() {
             </table>
           </div>
         )}
-      </main>
 
       {/* Form Modal */}
       {showForm && (
-        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
+        <div className="modal show" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
           <div className="modal-content">
             <div className="modal-header">
               <h3>Nueva Work Order</h3>
-              <button className="close-btn" onClick={() => setShowForm(false)}>×</button>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowForm(false)}>×</button>
             </div>
             
-            <form onSubmit={handleSubmit} className="wo-form">
+            <form onSubmit={handleSubmit} className="modal-body">
               <div className="form-row">
                 <div className="form-group">
                   <label>Cluster</label>
@@ -415,11 +422,11 @@ function App() {
                 />
               </div>
 
-              <div className="form-actions">
-                <button type="button" className="btn-secondary" onClick={() => setShowForm(false)}>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn-primary">
+                <button type="submit" className="btn btn-primary">
                   Crear WO
                 </button>
               </div>
@@ -430,63 +437,39 @@ function App() {
 
       {/* Details Modal */}
       {showDetails && selectedWO && (
-        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowDetails(false)}>
-          <div className="modal-content large">
+        <div className="modal show" onClick={(e) => e.target === e.currentTarget && setShowDetails(false)}>
+          <div className="modal-content">
             <div className="modal-header">
               <h3>Detalles de WO: {selectedWO.wo}</h3>
-              <button className="close-btn" onClick={() => setShowDetails(false)}>×</button>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowDetails(false)}>×</button>
             </div>
             
-            <div className="wo-details-modal">
-              <div className="detail-grid">
-                <div className="detail-item">
-                  <strong>Cluster:</strong> {selectedWO.cluster}
-                </div>
-                <div className="detail-item">
-                  <strong>Microservicio:</strong> {selectedWO.microservice}
-                </div>
-                <div className="detail-item">
-                  <strong>Namespace:</strong> {selectedWO.namespace}
-                </div>
-                <div className="detail-item">
-                  <strong>Repositorio:</strong> 
-                  <a href={selectedWO.repositoryLink} target="_blank" rel="noopener noreferrer">
-                    {selectedWO.repositoryLink}
-                  </a>
-                </div>
-                <div className="detail-item">
-                  <strong>Pull Request ID:</strong> {selectedWO.pullRequestId}
-                </div>
-                <div className="detail-item">
-                  <strong>Analista:</strong> {selectedWO.analystName}
-                </div>
-                <div className="detail-item">
-                  <strong>Estado:</strong>
-                  <span className={`status-badge status-${selectedWO.reviewStatus.toLowerCase().replace(' ', '-')}`}>
-                    {selectedWO.reviewStatus}
-                  </span>
-                </div>
-                <div className="detail-item full-width">
-                  <strong>Cambio:</strong>
-                  <div>{selectedWO.change || 'Sin cambios especificados'}</div>
-                </div>
-              </div>
+            <div className="modal-body">
+              <p><strong>Cluster:</strong> {selectedWO.cluster}</p>
+              <p><strong>Microservicio:</strong> {selectedWO.microservice}</p>
+              <p><strong>Namespace:</strong> {selectedWO.namespace}</p>
+              <p><strong>Repositorio:</strong> 
+                <a href={selectedWO.repositoryLink} target="_blank" rel="noopener noreferrer">
+                  {selectedWO.repositoryLink}
+                </a>
+              </p>
+              <p><strong>Pull Request ID:</strong> {selectedWO.pullRequestId}</p>
+              <p><strong>Analista:</strong> {selectedWO.analystName}</p>
+              <p><strong>Estado:</strong>
+                <span className="status-badge">
+                  {selectedWO.reviewStatus}
+                </span>
+              </p>
+              <p><strong>Cambio:</strong> {selectedWO.change || 'Sin cambios especificados'}</p>
 
-              <div className="comments-section">
-                <h4>Comentarios ({selectedWO.comments?.length || 0})</h4>
-                
-                <div className="comments-list">
-                  {selectedWO.comments?.map(comment => (
-                    <div key={comment.id} className="comment">
-                      <div className="comment-header">
-                        <strong>{comment.author}</strong>
-                        <small>{new Date(comment.createdAt).toLocaleString()}</small>
-                      </div>
-                      <p>{comment.text}</p>
-                    </div>
-                  )) || <p>Sin comentarios</p>}
+              <hr />
+              <h4>Comentarios ({selectedWO.comments?.length || 0})</h4>
+              {selectedWO.comments?.map(comment => (
+                <div key={comment.id}>
+                  <p><strong>{comment.author}</strong> - <small>{new Date(comment.createdAt).toLocaleString()}</small></p>
+                  <p>{comment.text}</p>
                 </div>
-              </div>
+              )) || <p>Sin comentarios</p>}
             </div>
           </div>
         </div>
