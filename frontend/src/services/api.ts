@@ -9,6 +9,7 @@ import {
   FilterParams,
   Stats 
 } from '../types/wo.types';
+import keycloak from '../keycloak';
 
 // Configuración automática de API URL
 const getAPIUrl = (): string => {
@@ -36,6 +37,64 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     console.log(`Making ${config.method?.toUpperCase()} request to: ${config.url}`);
+    
+    // Debug: Check Keycloak status
+    console.log('🔐 Keycloak authenticated:', keycloak.authenticated);
+    console.log('🔐 Keycloak token exists:', !!keycloak.token);
+    console.log('🔐 Keycloak tokenParsed exists:', !!keycloak.tokenParsed);
+    
+    // Add Keycloak token if authenticated
+    if (keycloak.authenticated && keycloak.token) {
+      config.headers.Authorization = `Bearer ${keycloak.token}`;
+      
+      // Also add user info headers from Keycloak token data
+      if (keycloak.tokenParsed) {
+        const userId = keycloak.tokenParsed.sub || keycloak.tokenParsed.preferred_username;
+        const userEmail = keycloak.tokenParsed.email;
+        const userName = keycloak.tokenParsed.name || keycloak.tokenParsed.given_name || keycloak.tokenParsed.preferred_username;
+        const username = keycloak.tokenParsed.preferred_username;
+        
+        config.headers['X-User-Id'] = userId;
+        config.headers['X-User-Email'] = userEmail;
+        config.headers['X-User-Name'] = userName;
+        config.headers['X-User-Username'] = username;
+        
+        console.log('✅ Using Keycloak user data:');
+        console.log('   X-User-Id:', userId);
+        console.log('   X-User-Email:', userEmail);
+        console.log('   X-User-Name:', userName);
+        console.log('   X-User-Username:', username);
+      }
+    } else {
+      // TEMPORAL: Si no hay Keycloak, usar usuario por defecto para testing
+      // TODO: Remover esto cuando Keycloak esté funcionando completamente
+      console.log('❌ No Keycloak auth, using default user for testing');
+      const defaultUserId = 'usuario.sistema';
+      const defaultEmail = 'usuario@empresa.com';
+      const defaultName = 'Usuario del Sistema';
+      const defaultUsername = 'usuario.sistema';
+      
+      config.headers['X-User-Id'] = defaultUserId;
+      config.headers['X-User-Email'] = defaultEmail;
+      config.headers['X-User-Name'] = defaultName;
+      config.headers['X-User-Username'] = defaultUsername;
+      
+      console.log('🔧 Using default user data:');
+      console.log('   X-User-Id:', defaultUserId);
+      console.log('   X-User-Email:', defaultEmail);
+      console.log('   X-User-Name:', defaultName);
+      console.log('   X-User-Username:', defaultUsername);
+    }
+    
+    // Debug: Show all headers being sent
+    console.log('📤 Final headers being sent:', {
+      'X-User-Id': config.headers['X-User-Id'],
+      'X-User-Email': config.headers['X-User-Email'],
+      'X-User-Name': config.headers['X-User-Name'],
+      'X-User-Username': config.headers['X-User-Username'],
+      'Authorization': config.headers.Authorization ? 'Bearer [TOKEN]' : 'Not set'
+    });
+    
     return config;
   },
   (error) => {

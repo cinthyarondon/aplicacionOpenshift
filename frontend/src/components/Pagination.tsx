@@ -137,10 +137,11 @@ const Pagination: React.FC<PaginationProps> = ({
               className="w-16 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
               onKeyPress={(e) => {
                 if (e.key === 'Enter') {
-                  const page = parseInt((e.target as HTMLInputElement).value);
+                  const target = e.target as HTMLInputElement;
+                  const page = parseInt(target.value);
                   if (page >= 1 && page <= totalPages) {
                     onPageChange(page);
-                    (e.target as HTMLInputElement).value = '';
+                    target.value = '';
                   }
                 }
               }}

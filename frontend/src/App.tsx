@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
 import UserInfo from './components/UserInfo';
+import { WOApi } from './services/api';
+import api from './services/api';
 
 interface WO {
   id: number;
@@ -154,12 +156,11 @@ function App() {
 
   const loadStatuses = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/status`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const statuses = await response.json();
-      setAvailableStatuses(statuses);
+      console.log('🔄 Loading statuses using api interceptor...');
+      const response = await api.get('/status');
+      setAvailableStatuses(response.data);
     } catch (error) {
-      console.error('Error loading statuses:', error);
+      console.error('❌ Error loading statuses:', error);
       setAvailableStatuses([
         { name: 'Pendiente', color: '#856404', backgroundColor: '#fff3cd' },
         { name: 'En curso', color: '#0c5460', backgroundColor: '#d1ecf1' },
@@ -172,10 +173,9 @@ function App() {
 
   const loadAnalysts = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/analysts`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const analysts = await response.json();
-      setAvailableAnalysts(analysts);
+      console.log('🔄 Loading analysts using api interceptor...');
+      const response = await api.get('/analysts');
+      setAvailableAnalysts(response.data);
     } catch (error) {
       console.error('Error loading analysts:', error);
       setAvailableAnalysts([
@@ -193,10 +193,9 @@ function App() {
 
   const loadTechnologies = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/technologies`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const technologies = await response.json();
-      setAvailableTechnologies(technologies);
+      console.log('🔄 Loading technologies using api interceptor...');
+      const response = await api.get('/technologies');
+      setAvailableTechnologies(response.data);
     } catch (error) {
       console.error('Error loading technologies:', error);
       setAvailableTechnologies([
@@ -211,15 +210,12 @@ function App() {
     try {
       setLoading(true);
       setError(null);
-      console.log('Intentando cargar WOs desde:', `${API_BASE_URL}/wo?limit=1000`);
-      const response = await fetch(`${API_BASE_URL}/wo?limit=1000`);
-      console.log('Respuesta recibida:', response.status, response.statusText);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      console.log('Datos recibidos:', data);
+      console.log('🔄 Loading WOs using WOApi with interceptor...');
+      const data = await WOApi.getWOs({ page: 1, limit: 1000 });
+      console.log('✅ WOs loaded successfully:', data);
       setAllWOs(data.data || []);
     } catch (error) {
-      console.error('Error en loadWOs:', error);
+      console.error('❌ Error loading WOs:', error);
       setError(`Error al cargar WOs: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     } finally {
       setLoading(false);
@@ -325,14 +321,12 @@ function App() {
     if (!window.confirm(`¿Estás seguro de eliminar ${wo.wo}?`)) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/wo/${id}`, {
-        method: 'DELETE'
-      });
-      
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      
+      console.log('🗑️ Deleting WO using WOApi with interceptor...');
+      await WOApi.deleteWO(id.toString());
+      console.log('✅ WO deleted successfully');
       await loadWOs();
     } catch (error) {
+      console.error('❌ Error deleting WO:', error);
       setError(`Error al eliminar WO: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     }
   };
@@ -379,24 +373,16 @@ function App() {
         change: formData.change
       };
 
-      const url = isEdit ? `${API_BASE_URL}/wo/${formData.woId}` : `${API_BASE_URL}/wo`;
-      const method = isEdit ? 'PATCH' : 'POST';
-
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}`);
-      }
-
       let finalWoId = formData.woId;
       
-      if (!isEdit) {
-        const createdWo = await response.json();
+      if (isEdit) {
+        console.log('📝 Updating WO using WOApi with interceptor...');
+        await WOApi.updateWO(formData.woId.toString(), data);
+        console.log('✅ WO updated successfully');
+      } else {
+        console.log('➕ Creating WO using WOApi with interceptor...');
+        const createdWo = await WOApi.createWO(data);
+        console.log('✅ WO created successfully');
         finalWoId = createdWo.id;
       }
 
@@ -408,16 +394,9 @@ function App() {
           approvedBy: formData.exceptionApprovedBy
         };
 
-        const exceptionResponse = await fetch(`${API_BASE_URL}/wo/${finalWoId}/exception`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(exceptionData)
-        });
-
-        if (!exceptionResponse.ok) {
-          const errorData = await exceptionResponse.json().catch(() => ({}));
-          throw new Error(`Error al agregar excepción: ${errorData.message || exceptionResponse.status}`);
-        }
+        console.log('⚠️ Adding exception using api interceptor...');
+        await api.post(`/wo/${finalWoId}/exception`, exceptionData);
+        console.log('✅ Exception added successfully');
       }
 
       setShowCreateModal(false);
@@ -446,18 +425,12 @@ function App() {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/wo/${selectedWO.id}/comments`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: commentText, author: 'Usuario' })
+      console.log('💬 Adding comment using WOApi with interceptor...');
+      const updatedWO = await WOApi.addComment(selectedWO.id.toString(), { 
+        text: commentText, 
+        author: 'Usuario' 
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}`);
-      }
-
-      const updatedWO = await response.json();
+      console.log('✅ Comment added successfully');
       
       // Actualizar WO en arrays locales
       const index = allWOs.findIndex(w => w.id === updatedWO.id);

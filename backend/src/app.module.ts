@@ -5,6 +5,8 @@ import { WoModule } from './wo/wo.module';
 import { StatusModule } from './status/status.module';
 import { AnalystModule } from './analyst/analyst.module';
 import { TechnologyModule } from './technology/technology.module';
+import { AuditLogModule } from './audit-log/audit-log.module';
+import { AuthModule } from './auth/auth.module';
 import databaseConfig from './database/database.config';
 
 @Controller()
@@ -31,6 +33,8 @@ export class HealthController {
     StatusModule,
     AnalystModule,
     TechnologyModule,
+    AuditLogModule,
+    AuthModule,
   ],
   controllers: [HealthController],
   providers: [],
