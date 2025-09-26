@@ -10,8 +10,8 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const initOptions = {
     onLoad: 'login-required',
     checkLoginIframe: false,
-    redirectUri: 'http://localhost:3000/',
-    postLogoutRedirectUri: 'http://localhost:3000/',
+    redirectUri: window.location.origin + '/',
+    postLogoutRedirectUri: window.location.origin + '/',
   };
 
   const handleOnEvent = (event: string, error?: any) => {

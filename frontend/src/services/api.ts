@@ -11,19 +11,8 @@ import {
 } from '../types/wo.types';
 import keycloak from '../keycloak';
 
-// Configuración automática de API URL
-const getAPIUrl = (): string => {
-  const hostname = window.location.hostname;
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'http://localhost:3001';
-  } else {
-    const protocol = window.location.protocol;
-    const baseUrl = hostname.replace('apposs-frontend-route', 'apposs-backend-route');
-    return `${protocol}//${baseUrl}`;
-  }
-};
-
-const API_BASE_URL = getAPIUrl();
+// Configuración de API URL usando variable de entorno
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
 
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,

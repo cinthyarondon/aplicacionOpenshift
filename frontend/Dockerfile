@@ -14,7 +14,21 @@ RUN npm cache clean --force && \
 COPY src ./src
 COPY public ./public
 COPY tsconfig.json ./
-COPY .env* ./
+
+# Accept build arguments
+ARG REACT_APP_API_URL
+ARG REACT_APP_KEYCLOAK_URL
+ARG REACT_APP_KEYCLOAK_REALM
+ARG REACT_APP_KEYCLOAK_CLIENT_ID
+
+# Create .env file with build args
+RUN echo "REACT_APP_API_URL=$REACT_APP_API_URL" > .env && \
+    echo "REACT_APP_KEYCLOAK_URL=$REACT_APP_KEYCLOAK_URL" >> .env && \
+    echo "REACT_APP_KEYCLOAK_REALM=$REACT_APP_KEYCLOAK_REALM" >> .env && \
+    echo "REACT_APP_KEYCLOAK_CLIENT_ID=$REACT_APP_KEYCLOAK_CLIENT_ID" >> .env
+
+# Debug: Show .env content
+RUN echo "DEBUG: .env file content:" && cat .env
 
 # Build the application - skip type checking for problematic dependencies
 RUN SKIP_PREFLIGHT_CHECK=true TSC_COMPILE_ON_ERROR=true npm run build

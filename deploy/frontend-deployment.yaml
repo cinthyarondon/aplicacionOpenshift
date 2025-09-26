@@ -29,6 +29,21 @@ spec:
             configMapKeyRef:
               name: apposs-config
               key: REACT_APP_API_URL
+        - name: REACT_APP_KEYCLOAK_URL
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: REACT_APP_KEYCLOAK_URL
+        - name: REACT_APP_KEYCLOAK_REALM
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: REACT_APP_KEYCLOAK_REALM
+        - name: REACT_APP_KEYCLOAK_CLIENT_ID
+          valueFrom:
+            configMapKeyRef:
+              name: apposs-config
+              key: REACT_APP_KEYCLOAK_CLIENT_ID
         resources:
           requests:
             memory: "128Mi"

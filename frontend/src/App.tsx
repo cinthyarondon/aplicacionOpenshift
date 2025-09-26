@@ -48,16 +48,10 @@ interface Technology {
   name: string;
 }
 
-// Configuración automática de API URL
+// Configuración de API URL usando variable de entorno
 const getAPIUrl = (): string => {
-  const hostname = window.location.hostname;
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'http://localhost:3001/api';
-  } else {
-    const protocol = window.location.protocol;
-    const baseUrl = hostname.replace('apposs-frontend-route', 'apposs-backend-route');
-    return `${protocol}//${baseUrl}/api`;
-  }
+  const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+  return `${baseUrl}/api`;
 };
 
 const API_BASE_URL = getAPIUrl();

@@ -5,11 +5,13 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Enable CORS
+  // Enable CORS - Internal service communication + external frontend access
   app.enableCors({
     origin: [
       'http://localhost:3000', 
       'http://frontend:80',
+      'http://apposs-frontend:80',
+      'http://apposs-frontend.nm-oss-prod.svc.cluster.local:80',
       'https://apposs-frontend-route-nm-oss-prod.apps.ocpprd.claro.co'
     ],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
