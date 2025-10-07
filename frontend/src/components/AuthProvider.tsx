@@ -18,6 +18,9 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     console.log('Keycloak event:', event);
     if (error) {
       console.error('Keycloak error:', error);
+      console.error('Error details:', JSON.stringify(error, null, 2));
+      console.error('Error type:', typeof error);
+      console.error('Error message:', error?.message || error?.description || 'No message available');
     }
   };
 

@@ -59,7 +59,7 @@ export class WoService {
     }
     if (search) {
       queryBuilder.andWhere(
-        '(wo.wo ILIKE :search OR wo.microservice ILIKE :search OR wo.namespace ILIKE :search OR wo.analystName ILIKE :search)',
+        '(wo.wo ILIKE :search OR wo.microservice ILIKE :search OR wo.namespace ILIKE :search OR wo.analystName ILIKE :search OR wo.pullRequestId ILIKE :search)',
         { search: `%${search}%` }
       );
     }

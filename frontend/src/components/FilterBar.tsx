@@ -95,7 +95,7 @@ const FilterBar: React.FC<FilterBarProps> = ({ onFilterChange, loading }) => {
                 value={filters.search || ''}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 className="input pl-10"
-                placeholder="Buscar WO, microservicio, namespace..."
+                placeholder="Buscar WO, microservicio, namespace, analista, PR..."
                 disabled={loading}
               />
               {loading && filters.search && (

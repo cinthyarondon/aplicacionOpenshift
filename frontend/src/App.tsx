@@ -111,7 +111,8 @@ function App() {
         wo.wo.toLowerCase().includes(searchInput.toLowerCase()) ||
         wo.microservice.toLowerCase().includes(searchInput.toLowerCase()) ||
         wo.namespace.toLowerCase().includes(searchInput.toLowerCase()) ||
-        wo.analystName.toLowerCase().includes(searchInput.toLowerCase());
+        wo.analystName.toLowerCase().includes(searchInput.toLowerCase()) ||
+        wo.pullRequestId.toLowerCase().includes(searchInput.toLowerCase());
       
       const matchesCluster = !clusterFilter || wo.cluster === clusterFilter;
       const matchesStatus = !statusFilter || wo.reviewStatus === statusFilter;
