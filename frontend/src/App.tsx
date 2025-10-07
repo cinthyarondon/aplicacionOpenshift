@@ -103,6 +103,10 @@ function App() {
   // Comentarios
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
+  
+  // Edición de comentarios
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState('');
 
   // Filtrar WOs
   const filteredWOs = useMemo(() => {
@@ -405,6 +409,8 @@ function App() {
     setSelectedWO(wo);
     setCommentText('');
     setCommentError(null);
+    setEditingCommentId(null);
+    setEditingCommentText('');
     setShowDetailsModal(true);
   };
 
@@ -441,6 +447,49 @@ function App() {
 
     } catch (error) {
       setCommentError(`Error al agregar comentario: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+    }
+  };
+
+  const startEditComment = (commentId: number, currentText: string) => {
+    setEditingCommentId(commentId);
+    setEditingCommentText(currentText);
+  };
+
+  const cancelEditComment = () => {
+    setEditingCommentId(null);
+    setEditingCommentText('');
+  };
+
+  const saveEditComment = async (commentId: number) => {
+    if (!editingCommentText.trim()) {
+      alert('Por favor escribe un comentario');
+      return;
+    }
+
+    if (!selectedWO) {
+      alert('Error: No se encontró la WO seleccionada');
+      return;
+    }
+
+    try {
+      console.log('✏️ Editing comment using WOApi...');
+      const updatedWO = await WOApi.editComment(selectedWO.id.toString(), commentId, editingCommentText);
+      console.log('✅ Comment edited successfully');
+      
+      // Actualizar WO en arrays locales
+      const index = allWOs.findIndex(w => w.id === updatedWO.id);
+      if (index !== -1) {
+        const newAllWOs = [...allWOs];
+        newAllWOs[index] = updatedWO;
+        setAllWOs(newAllWOs);
+      }
+      
+      setSelectedWO(updatedWO);
+      setEditingCommentId(null);
+      setEditingCommentText('');
+
+    } catch (error) {
+      alert(`Error al editar comentario: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     }
   };
 
@@ -683,18 +732,89 @@ function App() {
           boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            {index === 0 && <span style={{ background: '#28a745', color: 'white', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 'bold' }}>MÁS RECIENTE</span>}
-            <small style={{ color: '#6c757d', marginLeft: 'auto' }}>
-              {new Date(comment.createdAt).toLocaleDateString('es-ES', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-              })}
-            </small>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {index === 0 && <span style={{ background: '#28a745', color: 'white', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 'bold' }}>MÁS RECIENTE</span>}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <small style={{ color: '#6c757d' }}>
+                {new Date(comment.createdAt).toLocaleDateString('es-ES', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </small>
+              <button
+                onClick={() => startEditComment(comment.id, comment.text)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#007bff',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  ':hover': { background: '#f0f0f0' }
+                }}
+                title="Editar comentario"
+              >
+                ✏️ Editar
+              </button>
+            </div>
           </div>
-          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, color: '#495057' }}>{comment.text}</div>
+          
+          {editingCommentId === comment.id ? (
+            <div style={{ marginTop: '8px' }}>
+              <textarea
+                value={editingCommentText}
+                onChange={(e) => setEditingCommentText(e.target.value)}
+                style={{
+                  width: '100%',
+                  minHeight: '80px',
+                  padding: '8px',
+                  border: '1px solid #ddd',
+                  borderRadius: '4px',
+                  fontSize: '14px',
+                  fontFamily: 'inherit',
+                  resize: 'vertical'
+                }}
+                placeholder="Edita tu comentario..."
+              />
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px', justifyContent: 'flex-end' }}>
+                <button
+                  onClick={cancelEditComment}
+                  style={{
+                    padding: '6px 12px',
+                    border: '1px solid #6c757d',
+                    background: 'white',
+                    color: '#6c757d',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    fontSize: '12px'
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => saveEditComment(comment.id)}
+                  style={{
+                    padding: '6px 12px',
+                    border: 'none',
+                    background: '#28a745',
+                    color: 'white',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    fontSize: '12px'
+                  }}
+                >
+                  Guardar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, color: '#495057' }}>{comment.text}</div>
+          )}
         </div>
       ));
   };

@@ -15,6 +15,7 @@ import { WoService, PaginationQuery } from './wo.service';
 import { CreateWoDto } from './dto/create-wo.dto';
 import { UpdateWoDto } from './dto/update-wo.dto';
 import { AddCommentDto } from './dto/add-comment.dto';
+import { EditCommentDto } from './dto/edit-comment.dto';
 import { AddExceptionDto } from './dto/add-exception.dto';
 import { UpdateWithExceptionDto } from './dto/update-with-exception.dto';
 import { AuditLogService } from '../audit-log/audit-log.service';
@@ -157,6 +158,29 @@ export class WoController {
       `Added comment by ${addCommentDto.author}`,
       null,
       addCommentDto,
+    );
+
+    return result;
+  }
+
+  @Patch(':id/comments/:commentId')
+  async editComment(
+    @Param('id') id: string, 
+    @Param('commentId') commentId: string, 
+    @Body() editCommentDto: EditCommentDto, 
+    @Req() req: any
+  ) {
+    const user = this.extractUserInfo(req);
+    const result = await this.woService.editComment(id, parseInt(commentId), editCommentDto);
+    
+    await this.auditLogService.logAction(
+      LogAction.UPDATE,
+      LogEntity.WO,
+      id,
+      user,
+      `Edited comment ${commentId}`,
+      null,
+      editCommentDto,
     );
 
     return result;

@@ -140,6 +140,12 @@ export class WOApi {
     return response.data;
   }
 
+  // Edit comment in WO
+  static async editComment(woId: string, commentId: number, text: string): Promise<WO> {
+    const response = await api.patch<WO>(`/wo/${woId}/comments/${commentId}`, { text });
+    return response.data;
+  }
+
   // Get stats
   static async getStats(): Promise<Stats> {
     const response = await api.get<Stats>('/wo/stats');

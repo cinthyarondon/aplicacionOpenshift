@@ -5,6 +5,7 @@ import { Wo, Comment } from './entities/wo.entity';
 import { CreateWoDto } from './dto/create-wo.dto';
 import { UpdateWoDto } from './dto/update-wo.dto';
 import { AddCommentDto } from './dto/add-comment.dto';
+import { EditCommentDto } from './dto/edit-comment.dto';
 import { AddExceptionDto } from './dto/add-exception.dto';
 
 
@@ -123,6 +124,26 @@ export class WoService {
     currentComments.push(comment);
 
     await this.woRepository.update(parseInt(id), { comments: currentComments });
+    return this.findOne(id);
+  }
+
+  async editComment(id: string, commentId: number, editCommentDto: EditCommentDto): Promise<Wo> {
+    const wo = await this.findOne(id);
+    
+    const comments = wo.comments || [];
+    const commentIndex = comments.findIndex(comment => comment.id === commentId);
+    
+    if (commentIndex === -1) {
+      throw new NotFoundException(`Comment with ID "${commentId}" not found`);
+    }
+
+    // Update the comment text while preserving other properties
+    comments[commentIndex] = {
+      ...comments[commentIndex],
+      text: editCommentDto.text,
+    };
+
+    await this.woRepository.update(parseInt(id), { comments });
     return this.findOne(id);
   }
 
