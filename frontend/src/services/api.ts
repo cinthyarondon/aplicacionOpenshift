@@ -7,7 +7,8 @@ import {
   AddCommentRequest, 
   PaginatedResponse, 
   FilterParams,
-  Stats 
+  Stats,
+  Approver
 } from '../types/wo.types';
 import keycloak from '../keycloak';
 
@@ -149,6 +150,12 @@ export class WOApi {
   // Get stats
   static async getStats(): Promise<Stats> {
     const response = await api.get<Stats>('/wo/stats');
+    return response.data;
+  }
+
+  // Get approvers
+  static async getApprovers(): Promise<Approver[]> {
+    const response = await api.get<Approver[]>('/approvers');
     return response.data;
   }
 }

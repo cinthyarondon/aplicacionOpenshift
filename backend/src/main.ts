@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { ApproverService } from './approver/approver.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -27,6 +28,10 @@ async function bootstrap() {
 
   // Set global prefix
   app.setGlobalPrefix('api');
+
+  // Initialize data
+  const approverService = app.get(ApproverService);
+  await approverService.initializeData();
 
   const port = process.env.PORT || 3000;
   await app.listen(port);

@@ -77,3 +77,9 @@ export interface Stats {
     count: number;
   }>;
 }
+
+export interface Approver {
+  id: number;
+  name: string;
+  active: boolean;
+}

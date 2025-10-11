@@ -48,6 +48,12 @@ interface Technology {
   name: string;
 }
 
+interface Approver {
+  id: number;
+  name: string;
+  active: boolean;
+}
+
 // Configuración de API URL usando variable de entorno
 const getAPIUrl = (): string => {
   const baseUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001';
@@ -81,6 +87,7 @@ function App() {
   const [availableStatuses, setAvailableStatuses] = useState<Status[]>([]);
   const [availableAnalysts, setAvailableAnalysts] = useState<Analyst[]>([]);
   const [availableTechnologies, setAvailableTechnologies] = useState<Technology[]>([]);
+  const [availableApprovers, setAvailableApprovers] = useState<Approver[]>([]);
   
   // Form data
   const [formData, setFormData] = useState({
@@ -145,6 +152,7 @@ function App() {
     loadStatuses();
     loadAnalysts();
     loadTechnologies();
+    loadApprovers();
     loadWOs();
   }, []);
 
@@ -201,6 +209,21 @@ function App() {
         { name: 'NestJS' },
         { name: 'NodeJS' },
         { name: 'Spring Boot' }
+      ]);
+    }
+  };
+
+  const loadApprovers = async () => {
+    try {
+      console.log('🔄 Loading approvers using WOApi...');
+      const approvers = await WOApi.getApprovers();
+      setAvailableApprovers(approvers);
+    } catch (error) {
+      console.error('Error loading approvers:', error);
+      setAvailableApprovers([
+        { id: 1, name: 'Javier Ardila', active: true },
+        { id: 2, name: 'Jhon Faber Grisales', active: true },
+        { id: 3, name: 'Carlos Triviño', active: true }
       ]);
     }
   };
@@ -1054,13 +1077,16 @@ function App() {
                       </div>
                       <div className="form-group">
                         <label>Quién Aprobó las Excepciones *</label>
-                        <input 
-                          type="text" 
+                        <select 
                           value={formData.exceptionApprovedBy}
                           onChange={(e) => setFormData({...formData, exceptionApprovedBy: e.target.value})}
-                          placeholder="Nombre de quien dio el aval"
                           required
-                        />
+                        >
+                          <option value="">Seleccionar aprobador</option>
+                          {availableApprovers.map(approver => (
+                            <option key={approver.id} value={approver.name}>{approver.name}</option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
