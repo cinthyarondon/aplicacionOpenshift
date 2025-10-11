@@ -32,7 +32,12 @@ export class WoService {
   constructor(@InjectRepository(Wo) private woRepository: Repository<Wo>) {}
 
   async create(createWoDto: CreateWoDto): Promise<Wo> {
-    const wo = this.woRepository.create(createWoDto);
+    // Ensure namespace is always lowercase
+    const woData = {
+      ...createWoDto,
+      namespace: createWoDto.namespace.toLowerCase()
+    };
+    const wo = this.woRepository.create(woData);
     return this.woRepository.save(wo);
   }
 
@@ -95,7 +100,13 @@ export class WoService {
   }
 
   async update(id: string, updateWoDto: UpdateWoDto): Promise<Wo> {
-    const result = await this.woRepository.update(parseInt(id), updateWoDto);
+    // Ensure namespace is always lowercase if provided
+    const woData = {
+      ...updateWoDto,
+      ...(updateWoDto.namespace && { namespace: updateWoDto.namespace.toLowerCase() })
+    };
+    
+    const result = await this.woRepository.update(parseInt(id), woData);
     
     if (result.affected === 0) {
       throw new NotFoundException(`WO with ID "${id}" not found`);

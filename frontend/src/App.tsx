@@ -978,8 +978,8 @@ function App() {
                     <input 
                       type="text" 
                       value={formData.namespace}
-                      onChange={(e) => setFormData({...formData, namespace: e.target.value})}
-                      placeholder="Namespace del proyecto" 
+                      onChange={(e) => setFormData({...formData, namespace: e.target.value.toLowerCase()})}
+                      placeholder="namespace del proyecto (minúsculas)" 
                       required 
                     />
                   </div>

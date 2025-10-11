@@ -7,7 +7,7 @@ import {
   IsArray, 
   ValidateNested 
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import { ClusterType } from '../entities/wo.entity';
 
 export class CreateCommentDto {
@@ -34,6 +34,7 @@ export class CreateWoDto {
 
   @IsNotEmpty()
   @IsString()
+  @Transform(({ value }) => typeof value === 'string' ? value.toLowerCase() : value)
   namespace: string;
 
   @IsNotEmpty()
