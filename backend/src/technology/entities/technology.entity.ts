@@ -5,7 +5,7 @@ export class Technology {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ unique: true })
+  @Column()
   name: string;
 
   @Column({ default: true })

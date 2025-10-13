@@ -58,7 +58,7 @@ export class Wo {
   @Column({ type: 'enum', enum: ClusterType })
   cluster: ClusterType;
 
-  @Column({ unique: true })
+  @Column()
   wo: string;
 
   @Column()
