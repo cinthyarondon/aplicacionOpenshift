@@ -66,4 +66,12 @@ export class CreateWoDto {
   @IsOptional()
   @IsString()
   change?: string;
+
+  @IsNotEmpty()
+  @IsString()
+  requirement: string;
+
+  @IsOptional()
+  @IsString()
+  release?: string;
 }

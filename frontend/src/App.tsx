@@ -16,6 +16,8 @@ interface WO {
   analystName: string;
   reviewStatus: string;
   change?: string;
+  requirement: string;
+  release?: string;
   comments: Comment[];
   createdAt: string;
   exceptions?: {
@@ -102,6 +104,8 @@ function App() {
     analystName: '',
     reviewStatus: '',
     change: '',
+    requirement: '',
+    release: '',
     exceptionDescription: '',
     exceptionCommitmentDate: '',
     exceptionApprovedBy: ''
@@ -265,7 +269,7 @@ function App() {
     }
 
     const csv = [
-      ['WO', 'Microservicio', 'Namespace', 'Cluster', 'Pull Request', 'Analista', 'Estado', 'Cambio', 'Comentarios', 'Fecha Creación']
+      ['WO', 'Microservicio', 'Namespace', 'Cluster', 'Pull Request', 'Analista', 'Estado', 'Cambio', 'Requerimiento', 'Release', 'Comentarios', 'Fecha Creación']
     ];
 
     filteredWOs.forEach(wo => {
@@ -278,6 +282,8 @@ function App() {
         wo.analystName,
         wo.reviewStatus,
         wo.change || '',
+        wo.requirement || '',
+        wo.release || '',
         wo.comments ? wo.comments.length.toString() : '0',
         new Date(wo.createdAt).toLocaleDateString('es-ES')
       ]);
@@ -306,6 +312,8 @@ function App() {
       analystName: '',
       reviewStatus: '',
       change: '',
+      requirement: '',
+      release: '',
       exceptionDescription: '',
       exceptionCommitmentDate: '',
       exceptionApprovedBy: ''
@@ -327,6 +335,8 @@ function App() {
       analystName: wo.analystName,
       reviewStatus: wo.reviewStatus,
       change: wo.change || '',
+      requirement: wo.requirement || '',
+      release: wo.release || '',
       exceptionDescription: wo.exceptions?.description || '',
       exceptionCommitmentDate: wo.exceptions?.commitmentDate ? 
         new Date(wo.exceptions.commitmentDate).toISOString().split('T')[0] : '',
@@ -392,7 +402,9 @@ function App() {
         pullRequestId: formData.pullRequestId,
         analystName: formData.analystName,
         reviewStatus: status === 'Terminado con excepciones' ? 'En curso' : status,
-        change: formData.change
+        change: formData.change,
+        requirement: formData.requirement,
+        release: formData.release
       };
 
       let finalWoId = formData.woId;
@@ -782,7 +794,7 @@ function App() {
                 }}
                 title="Editar comentario"
               >
-                ✏️ Editar
+                ✏️
               </button>
             </div>
           </div>
@@ -944,20 +956,22 @@ function App() {
               <form onSubmit={(e) => { e.preventDefault(); saveWO(); }}>
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Cluster *</label>
-                    <select value={formData.cluster} onChange={(e) => setFormData({...formData, cluster: e.target.value})} required>
-                      <option value="">Seleccionar cluster</option>
-                      <option value="ARO">ARO</option>
-                      <option value="On-Premise">On-Premise</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
                     <label>WO *</label>
                     <input 
                       type="text" 
                       value={formData.wo}
                       onChange={(e) => setFormData({...formData, wo: e.target.value})}
                       placeholder="WO000000000000" 
+                      required 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Requerimiento *</label>
+                    <input 
+                      type="text" 
+                      value={formData.requirement}
+                      onChange={(e) => setFormData({...formData, requirement: e.target.value})}
+                      placeholder="Número de requerimiento" 
                       required 
                     />
                   </div>
@@ -979,20 +993,29 @@ function App() {
                       type="text" 
                       value={formData.namespace}
                       onChange={(e) => setFormData({...formData, namespace: e.target.value.toLowerCase()})}
-                      placeholder="namespace del proyecto (minúsculas)" 
+                      placeholder="Namespace del proyecto (minúsculas)" 
                       required 
                     />
                   </div>
                 </div>
-                
-                <div className="form-group">
-                  <label>Tecnología *</label>
-                  <select value={formData.technology} onChange={(e) => setFormData({...formData, technology: e.target.value})} required>
-                    <option value="">Seleccionar tecnología</option>
-                    {availableTechnologies.map(tech => (
-                      <option key={tech.name} value={tech.name}>{tech.name}</option>
-                    ))}
-                  </select>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Cluster *</label>
+                    <select value={formData.cluster} onChange={(e) => setFormData({...formData, cluster: e.target.value})} required>
+                      <option value="">Seleccionar cluster</option>
+                      <option value="ARO">ARO</option>
+                      <option value="On-Premise">On-Premise</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Tecnología *</label>
+                    <select value={formData.technology} onChange={(e) => setFormData({...formData, technology: e.target.value})} required>
+                      <option value="">Seleccionar tecnología</option>
+                      {availableTechnologies.map(tech => (
+                        <option key={tech.name} value={tech.name}>{tech.name}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 
                 <div className="form-group">
@@ -1037,10 +1060,20 @@ function App() {
                 </div>
                 <div className="form-group">
                   <label>Cambio (Opcional)</label>
-                  <textarea 
+                  <input 
+                    type="text" 
                     value={formData.change}
                     onChange={(e) => setFormData({...formData, change: e.target.value})}
-                    placeholder="Descripción del cambio..."
+                    placeholder="Descripción del cambio"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Release Pipeline (Opcional)</label>
+                  <input 
+                    type="url" 
+                    value={formData.release}
+                    onChange={(e) => setFormData({...formData, release: e.target.value})}
+                    placeholder="https://dev.azure.com/..." 
                   />
                 </div>
 
@@ -1114,6 +1147,7 @@ function App() {
                 <div>
                   <h4 style={{ marginBottom: '15px', color: '#2c3e50' }}>📋 Información General</h4>
                   <div style={{ marginBottom: '10px' }}><strong>WO:</strong> {selectedWO.wo}</div>
+                  <div style={{ marginBottom: '10px' }}><strong>Requerimiento:</strong> {selectedWO.requirement}</div>
                   <div style={{ marginBottom: '10px' }}><strong>Microservicio:</strong> {selectedWO.microservice}</div>
                   <div style={{ marginBottom: '10px' }}><strong>Namespace:</strong> {selectedWO.namespace}</div>
                   <div style={{ marginBottom: '10px' }}><strong>Tecnología:</strong> {selectedWO.technology || 'No especificada'}</div>
@@ -1137,6 +1171,17 @@ function App() {
                     <strong>Repositorio:</strong><br/>
                     <a href={selectedWO.repositoryLink} target="_blank" rel="noopener noreferrer" style={{ color: '#007bff', wordBreak: 'break-all' }}>{selectedWO.repositoryLink}</a>
                   </div>
+                  {selectedWO.release && (
+                    <div style={{ marginBottom: '10px' }}>
+                      <strong>Release Pipeline:</strong><br/>
+                      <a href={selectedWO.release} target="_blank" rel="noopener noreferrer" style={{ color: '#007bff', wordBreak: 'break-all' }}>{selectedWO.release}</a>
+                    </div>
+                  )}
+                  {selectedWO.change && (
+                    <div style={{ marginBottom: '10px' }}>
+                      <strong>Cambio:</strong> {selectedWO.change}
+                    </div>
+                  )}
                   <div style={{ marginBottom: '10px' }}>
                     <strong>Fecha de Creación:</strong> {new Date(selectedWO.createdAt).toLocaleDateString('es-ES', {
                       year: 'numeric',
@@ -1149,14 +1194,6 @@ function App() {
                 </div>
               </div>
               
-              {selectedWO.change && (
-                <div style={{ marginBottom: '20px' }}>
-                  <h4 style={{ marginBottom: '10px', color: '#2c3e50' }}>📝 Descripción del Cambio</h4>
-                  <div style={{ background: '#f8f9fa', padding: '15px', borderRadius: '8px', borderLeft: '4px solid #007bff' }}>
-                    {selectedWO.change}
-                  </div>
-                </div>
-              )}
 
               {selectedWO.exceptions && (
                 <div style={{ marginBottom: '20px' }}>

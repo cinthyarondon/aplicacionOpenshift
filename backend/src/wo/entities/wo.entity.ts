@@ -85,8 +85,14 @@ export class Wo {
   @Column()
   reviewStatus: string;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ default: '' })
   change: string;
+
+  @Column({ default: '' })
+  requirement: string;
+
+  @Column({ nullable: true })
+  release: string;
 
   @Column({ type: 'json', nullable: true })
   exceptions: Exception;

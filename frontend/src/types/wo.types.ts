@@ -29,6 +29,8 @@ export interface WO {
   analystName: string;
   reviewStatus: ReviewStatus;
   change?: string;
+  requirement: string;
+  release?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +45,8 @@ export interface CreateWORequest {
   analystName: string;
   reviewStatus: ReviewStatus;
   change?: string;
+  requirement: string;
+  release?: string;
 }
 
 export interface UpdateWORequest extends Partial<CreateWORequest> {}
