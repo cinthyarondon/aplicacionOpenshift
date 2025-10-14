@@ -579,13 +579,13 @@ function App() {
             <thead>
               <tr>
                 <th>WO</th>
+                <th>REQUERIMIENTO</th>
                 <th>MICROSERVICIO</th>
                 <th>NAMESPACE</th>
                 <th>CLUSTER</th>
                 <th>PULL REQUEST</th>
-                <th>ANALISTA</th>
                 <th>ESTADO</th>
-                <th>COMENTARIOS</th>
+                <th>ANALISTA</th>
                 <th>ACCIONES</th>
               </tr>
             </thead>
@@ -595,17 +595,17 @@ function App() {
                 return (
                   <tr key={wo.id} onClick={() => showWODetails(wo)} style={{ cursor: 'pointer' }} title="Click para ver detalles">
                     <td><strong>{wo.wo}</strong></td>
+                    <td>{wo.requirement || '-'}</td>
                     <td>{wo.microservice}</td>
                     <td>{wo.namespace}</td>
                     <td>{wo.cluster}</td>
                     <td><a href={wo.repositoryLink} target="_blank" rel="noopener noreferrer">{wo.pullRequestId}</a></td>
-                    <td>{wo.analystName}</td>
                     <td>
                       <span className="status-badge" style={{ color: statusStyle.color, backgroundColor: statusStyle.backgroundColor }}>
                         {wo.reviewStatus}
                       </span>
                     </td>
-                    <td>{wo.comments ? wo.comments.length : 0}</td>
+                    <td>{wo.analystName}</td>
                     <td>
                       <div className="actions">
                         {canEditWO(wo.reviewStatus) && (
@@ -643,6 +643,10 @@ function App() {
                 </span>
               </div>
               <div className="card-row">
+                <span className="card-label">Requerimiento:</span>
+                <span>{wo.requirement || '-'}</span>
+              </div>
+              <div className="card-row">
                 <span className="card-label">Microservicio:</span>
                 <span>{wo.microservice}</span>
               </div>
@@ -655,12 +659,14 @@ function App() {
                 <span>{wo.cluster}</span>
               </div>
               <div className="card-row">
-                <span className="card-label">Analista:</span>
-                <span>{wo.analystName}</span>
+                <span className="card-label">Estado:</span>
+                <span className="status-badge" style={{ color: statusStyle.color, backgroundColor: statusStyle.backgroundColor }}>
+                  {wo.reviewStatus}
+                </span>
               </div>
               <div className="card-row">
-                <span className="card-label">Comentarios:</span>
-                <span>{wo.comments ? wo.comments.length : 0}</span>
+                <span className="card-label">Analista:</span>
+                <span>{wo.analystName}</span>
               </div>
               <div className="card-actions">
                 <button className="btn btn-sm btn-warning" onClick={(e) => { e.stopPropagation(); handleEditWO(wo); }}>Editar</button>
