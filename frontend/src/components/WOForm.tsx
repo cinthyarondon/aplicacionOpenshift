@@ -70,7 +70,8 @@ const WOForm: React.FC<WOFormProps> = ({ onSubmit, onCancel }) => {
       onSubmit();
     } catch (error) {
       console.error('Error creating WO:', error);
-      setErrors({ submit: 'Error al crear la Work Order' });
+      const errorMsg = error && error.userMessage ? error.userMessage : 'Error al crear la Work Order';
+      setErrors({ submit: errorMsg });
     } finally {
       setLoading(false);
     }

@@ -452,3 +452,67 @@ body {
     cursor: help;
     border: 1px solid #c3e6cb;
 }
+
+/* Error Alert Styles */
+.error-alert {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 20px;
+    color: #721c24;
+}
+
+.error-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.error-icon {
+    flex-shrink: 0;
+    color: #dc3545;
+}
+
+.error-svg {
+    width: 20px;
+    height: 20px;
+}
+
+.error-message {
+    flex: 1;
+}
+
+.error-message h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 4px 0;
+    color: #721c24;
+}
+
+.error-message p {
+    font-size: 14px;
+    margin: 0;
+    color: #721c24;
+    line-height: 1.4;
+}
+
+.error-close-btn {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: #721c24;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 3px;
+    transition: background-color 0.2s;
+}
+
+.error-close-btn:hover {
+    background-color: rgba(114, 28, 36, 0.1);
+}
+
+.close-svg {
+    width: 16px;
+    height: 16px;
+}

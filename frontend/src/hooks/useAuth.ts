@@ -49,6 +49,7 @@ export const useAuth = (): AuthInfo => {
   const userRoles = getUserRoles();
   
   const hasRole = (roleName: string): boolean => {
+    console.log(`Checking for role: ${roleName} in user roles:`, userRoles);
     return userRoles.includes(roleName);
   };
 

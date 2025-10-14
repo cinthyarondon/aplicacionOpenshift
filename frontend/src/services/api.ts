@@ -1,5 +1,6 @@
 // src/services/api.ts
 import axios from 'axios';
+import { extractErrorMessage } from '../utils/errorUtils';
 import { 
   WO, 
   CreateWORequest, 
@@ -100,7 +101,15 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    console.error('Response error:', error.response?.data || error.message);
+    console.log('Raw error object:', error);
+    console.log('Error response data:', error.response?.data);
+    
+    const errorMessage = extractErrorMessage(error);
+    console.error('Extracted error message:', errorMessage);
+    console.error('Full error:', error);
+    
+    // Agregar el mensaje extraído al error para facilitar su uso
+    error.userMessage = errorMessage;
     return Promise.reject(error);
   }
 );

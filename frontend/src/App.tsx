@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
 import UserInfo from './components/UserInfo';
+import ErrorAlert from './components/ErrorAlert';
 import { WOApi } from './services/api';
 import { useAuth } from './hooks/useAuth';
 import api from './services/api';
@@ -244,7 +245,8 @@ function App() {
       setAllWOs(data.data || []);
     } catch (error) {
       console.error('❌ Error loading WOs:', error);
-      setError(`Error al cargar WOs: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      const errorMsg = error && error.userMessage ? error.userMessage : (error instanceof Error ? error.message : 'Error desconocido');
+      setError(`Error al cargar WOs: ${errorMsg}`);
     } finally {
       setLoading(false);
     }
@@ -361,7 +363,8 @@ function App() {
       await loadWOs();
     } catch (error) {
       console.error('❌ Error deleting WO:', error);
-      setError(`Error al eliminar WO: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      const errorMsg = error && error.userMessage ? error.userMessage : (error instanceof Error ? error.message : 'Error desconocido');
+      setError(`Error al eliminar WO: ${errorMsg}`);
     }
   };
 
@@ -438,7 +441,8 @@ function App() {
       setShowCreateModal(false);
       await loadWOs();
     } catch (error) {
-      setModalError(`Error al guardar WO: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      const errorMsg = error && error.userMessage ? error.userMessage : (error instanceof Error ? error.message : 'Error desconocido');
+      setModalError(`Error al guardar WO: ${errorMsg}`);
     }
   };
 
@@ -483,7 +487,8 @@ function App() {
       setCommentError(null);
 
     } catch (error) {
-      setCommentError(`Error al agregar comentario: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      const errorMsg = error && error.userMessage ? error.userMessage : (error instanceof Error ? error.message : 'Error desconocido');
+      setCommentError(`Error al agregar comentario: ${errorMsg}`);
     }
   };
 
@@ -526,7 +531,8 @@ function App() {
       setEditingCommentText('');
 
     } catch (error) {
-      alert(`Error al editar comentario: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      const errorMsg = error && error.userMessage ? error.userMessage : (error instanceof Error ? error.message : 'Error desconocido');
+      alert(`Error al editar comentario: ${errorMsg}`);
     }
   };
 
@@ -873,6 +879,11 @@ function App() {
           <button className="btn btn-secondary" onClick={loadWOs}>Actualizar</button>
         </div>
       </div>
+
+      <ErrorAlert 
+        error={error} 
+        onClose={() => setError(null)}
+      />
 
       <div className="filters">
         <div className="filters-row">
