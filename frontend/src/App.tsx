@@ -862,10 +862,12 @@ function App() {
   return (
     <div className="container">
       <div className="header">
-        <h1>Control de cambios</h1>
+        <div className="header-title">
+          <h1>Control de cambios</h1>
+          <UserInfo />
+        </div>
         <p>Sistema de seguimiento de Work Orders</p>
         <div className="header-actions">
-          <UserInfo />
           <button className="btn btn-primary" onClick={handleCreateWO}>Nueva WO</button>
           <button className="btn btn-success" onClick={exportData}>Exportar CSV</button>
           <button className="btn btn-secondary" onClick={loadWOs}>Actualizar</button>
