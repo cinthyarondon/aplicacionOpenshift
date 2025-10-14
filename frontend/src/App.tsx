@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
 import UserInfo from './components/UserInfo';
 import { WOApi } from './services/api';
+import { useAuth } from './hooks/useAuth';
 import api from './services/api';
 
 interface WO {
@@ -65,6 +66,7 @@ const getAPIUrl = (): string => {
 const API_BASE_URL = getAPIUrl();
 
 function App() {
+  const { canEditWO, canDeleteWO, isAdmin } = useAuth();
   const [allWOs, setAllWOs] = useState<WO[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -599,14 +601,17 @@ function App() {
                     </td>
                     <td>{wo.comments ? wo.comments.length : 0}</td>
                     <td>
-                      {wo.reviewStatus !== "Finalizado" ? (
-                        <div className="actions">
+                      <div className="actions">
+                        {canEditWO(wo.reviewStatus) && (
                           <button className="btn btn-sm btn-warning" onClick={(e) => { e.stopPropagation(); handleEditWO(wo); }} title="Editar">✏️</button>
+                        )}
+                        {canDeleteWO(wo.reviewStatus) && (
                           <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); handleDeleteWO(wo.id); }} title="Eliminar">🗑️</button>
-                        </div>
-                      ) : (
-                        <span>&nbsp;</span>
-                      )}
+                        )}
+                        {isAdmin && wo.reviewStatus === "Finalizado" && (
+                          <span className="badge badge-admin ms-2" title="Admin: Puede editar WO finalizada">👑</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

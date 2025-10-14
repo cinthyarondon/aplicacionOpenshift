@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { WO, ReviewStatus, UpdateWORequest } from '../types/wo.types';
 import { WOApi } from '../services/api';
+import { useAuth } from '../hooks/useAuth';
 import CommentForm from './CommentForm';
 
 interface WODetailsProps {
@@ -11,6 +12,7 @@ interface WODetailsProps {
 }
 
 const WODetails: React.FC<WODetailsProps> = ({ wo, onUpdate, onDelete }) => {
+  const { canEditWO, canDeleteWO, isAdmin } = useAuth();
   const [editing, setEditing] = useState(false);
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -18,6 +20,10 @@ const WODetails: React.FC<WODetailsProps> = ({ wo, onUpdate, onDelete }) => {
     reviewStatus: wo.reviewStatus,
     change: wo.change || '',
   });
+
+  // Verificar permisos para editar y eliminar
+  const canEdit = canEditWO(wo.reviewStatus);
+  const canDelete = canDeleteWO(wo.reviewStatus);
 
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleDateString('es-ES', {
@@ -82,18 +88,27 @@ const WODetails: React.FC<WODetailsProps> = ({ wo, onUpdate, onDelete }) => {
             </p>
           </div>
           <div className="flex space-x-2">
-            <button
-              onClick={() => setEditing(!editing)}
-              className="btn btn-secondary text-sm"
-            >
-              {editing ? 'Cancelar' : 'Editar'}
-            </button>
-            <button
-              onClick={handleDelete}
-              className="btn btn-danger text-sm"
-            >
-              Eliminar
-            </button>
+            {canEdit && (
+              <button
+                onClick={() => setEditing(!editing)}
+                className="btn btn-secondary text-sm"
+              >
+                {editing ? 'Cancelar' : 'Editar'}
+              </button>
+            )}
+            {canDelete && (
+              <button
+                onClick={handleDelete}
+                className="btn btn-danger text-sm"
+              >
+                Eliminar
+              </button>
+            )}
+            {isAdmin && wo.reviewStatus === 'FINALIZADO' && (
+              <span className="text-xs text-green-600 font-medium bg-green-100 px-2 py-1 rounded">
+                Admin: Permisos especiales
+              </span>
+            )}
           </div>
         </div>
 
